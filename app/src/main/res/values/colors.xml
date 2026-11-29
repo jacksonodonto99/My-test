@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens do DESIGN.md (seção 2). Ajustar aqui, não nos layouts. -->
+<resources>
+    <color name="bg_base">#0B0D10</color>
+    <color name="bg_surface">#161A20</color>
+    <color name="bg_surface_focus">#232A34</color>
+    <color name="text_primary">#F2F4F7</color>
+    <color name="text_secondary">#9AA4B2</color>
+    <color name="accent">#4FA3FF</color>
+</resources>
