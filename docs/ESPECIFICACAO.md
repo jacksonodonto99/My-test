@@ -191,9 +191,11 @@ Nada de estrutural. Próximo passo: banco de dados + primeira versão da folha d
 Referências e provador em `docs/curadoria/`.
 
 - **Tipografia:** Geist (textos e números) + Geist Mono (horários).
-- **Destaque:** Uva (`#5b47e0`; no escuro `#9d8cff`). Verde, âmbar e vermelho ficam só para estados.
+- **Destaque:** Uva (`#5b47e0`). Verde, âmbar e vermelho ficam só para estados.
 - **Topo:** bloco colorido com o número do dia em destaque, resumo do dia e faixa da semana com pontos de ocupação.
-- **Profissionais:** tons terrosos fixos (Sálvia, Malva, Ardósia, Mostarda; avulsos Argila e Turquesa).
+- **Profissionais:** cores vivas fixas (Gleuberson verde, Laiane pink, Jackson azul, Laura laranja; avulsos caramelo e ciano), com faixa sólida na lateral do cartão.
+- **Salas e horários:** nome da sala em pílula Uva, cada sala numa pista própria, horas cheias em Uva e meias-horas tracejadas.
+- **Só modo claro:** o modo escuro foi desativado.
 - **Detalhe:** folha que sobe, com horário em pílula, início · duração · fim, e fecha arrastando ou com o voltar do Android.
 - **Movimento:** dia desliza ao trocar (também com gesto lateral na grade), consulta nova cresce no lugar, tudo desligado com "reduzir movimento".
 - **Sem barra de abas** por enquanto; volta quando houver visão da semana ou resumo financeiro.

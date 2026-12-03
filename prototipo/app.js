@@ -228,7 +228,7 @@
     const agora = { data: hojeStr(), min: agoraMin() };
     let html = horas.map((m, i) => `<div class="hora${m % 60 ? ' meia' : ''}" style="grid-row:${i + 1}">${m % 60 ? ':30' : R.hhmm(m)}</div>`).join('');
     // Cada sala é uma "pista" própria, para as colunas não se misturarem.
-    html += salas.map((s, c) => `<div class="pista" style="grid-column:${c + 2};grid-row:1 / span ${horas.length}" aria-hidden="true"></div>`).join('');
+    html += salas.map((s, c) => `<div class="pista${c % 2 ? ' alt' : ''}" style="grid-column:${c + 2};grid-row:1 / span ${horas.length}" aria-hidden="true"></div>`).join('');
 
     salas.forEach((s, c) => {
       const ocupado = new Array(horas.length).fill(false);
