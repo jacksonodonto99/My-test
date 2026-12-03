@@ -8,5 +8,5 @@
  */
 window.CONFIG_NUVEM = {
   url: '',
-  chave: '',
+  chave: 'sb_publishable_sDKHV5dyl9411CUUzXwbdQ_kMyv5x8a',
 };
