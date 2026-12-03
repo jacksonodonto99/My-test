@@ -1,0 +1,753 @@
+<title>Curadoria Visual da Agenda</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..800&family=Outfit:wght@400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: página de curadoria em faixas (referências → consenso → provador → decisões); o provador é um celular vivo com a nossa folha do dia. */
+:root {
+  --pg-fundo: #eceef1;
+  --pg-sup: #ffffff;
+  --pg-tinta: #15161b;
+  --pg-suave: #5d6270;
+  --pg-linha: #d8dbe2;
+  --pg-acento: #5b47e0;
+  --pg-levar: #2d7a52;
+  --pg-deixar: #b4433a;
+
+  --pg-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --pg-texto: "Figtree", "Segoe UI", Roboto, system-ui, sans-serif;
+  --pg-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pg-fundo: #0f1014; --pg-sup: #181a20; --pg-tinta: #eef0f4; --pg-suave: #9aa0ad;
+    --pg-linha: #2a2d36; --pg-acento: #a294ff; --pg-levar: #6cc999; --pg-deixar: #f08a80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --pg-fundo: #0f1014; --pg-sup: #181a20; --pg-tinta: #eef0f4; --pg-suave: #9aa0ad;
+  --pg-linha: #2a2d36; --pg-acento: #a294ff; --pg-levar: #6cc999; --pg-deixar: #f08a80; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--pg-fundo); color: var(--pg-tinta); font-family: var(--pg-texto);
+  font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 5rem;
+}
+main { max-width: 74rem; margin: 0 auto; display: grid; gap: 4.5rem; }
+h1, h2, h3 { font-family: var(--pg-display); line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); font-weight: 750; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-weight: 700; }
+h3 { font-size: 1.2rem; font-weight: 700; }
+p { margin: 0; }
+.mudo { color: var(--pg-suave); }
+.rotulo { font-family: var(--pg-mono); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--pg-suave); }
+.secao { display: grid; gap: 1.6rem; }
+.secao > header { display: grid; gap: .6rem; max-width: 44rem; }
+.intro { display: grid; gap: 1rem; max-width: 50rem; }
+.intro p { font-size: 1.12rem; }
+
+/* ---------- referências ---------- */
+.refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1.25rem; }
+.ref { background: var(--pg-sup); border: 1px solid var(--pg-linha); border-radius: 18px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.ref.destaque { border-color: var(--pg-acento); box-shadow: 0 0 0 1px var(--pg-acento); }
+.ref figure { margin: 0; background: #dcdcd9; aspect-ratio: 4 / 3.4; display: grid; place-items: center; overflow: hidden; }
+.ref img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.ref .corpo { padding: 1rem 1.1rem 1.2rem; display: grid; gap: .75rem; align-content: start; }
+.ref .titulo { display: flex; gap: .6rem; align-items: baseline; justify-content: space-between; }
+.selo { font-family: var(--pg-mono); font-size: .7rem; padding: .2rem .5rem; border-radius: 999px; background: color-mix(in srgb, var(--pg-acento) 14%, transparent); color: var(--pg-acento); white-space: nowrap; }
+.lista { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; font-size: .95rem; }
+.lista li { display: grid; grid-template-columns: 1.1rem 1fr; gap: .3rem; }
+.lista.levar li::before { content: "+"; color: var(--pg-levar); font-weight: 800; }
+.lista.deixar li::before { content: "–"; color: var(--pg-deixar); font-weight: 800; }
+.lista-rotulo { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.lista-rotulo.levar { color: var(--pg-levar); }
+.lista-rotulo.deixar { color: var(--pg-deixar); }
+
+/* ---------- consenso ---------- */
+.principios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem 2rem; counter-reset: p; }
+.principio { display: grid; gap: .35rem; padding-top: 1rem; border-top: 2px solid var(--pg-tinta); }
+.principio p { color: var(--pg-suave); }
+.principio .de { font-family: var(--pg-mono); font-size: .74rem; color: var(--pg-acento); }
+
+/* ---------- provador ---------- */
+.provador { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem; align-items: start; }
+@media (max-width: 860px) { .provador { grid-template-columns: 1fr; } }
+.controles { display: grid; gap: 1.4rem; min-width: 0; }
+.controle { display: grid; gap: .55rem; }
+.controle legend { padding: 0; margin-bottom: .45rem; }
+.controle fieldset, fieldset.controle { border: 0; padding: 0; margin: 0; min-width: 0; }
+.opcoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.opcao { position: relative; }
+.opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao span {
+  display: inline-grid; gap: .05rem; padding: .6rem .9rem; border-radius: 14px; border: 1px solid var(--pg-linha);
+  background: var(--pg-sup); cursor: pointer; min-height: 48px; align-content: center; transition: border-color .15s, box-shadow .15s;
+}
+.opcao span small { color: var(--pg-suave); font-size: .8rem; }
+.opcao input:checked + span { border-color: var(--pg-tinta); box-shadow: inset 0 0 0 1px var(--pg-tinta); }
+.opcao input:focus-visible + span { outline: 2px solid var(--pg-acento); outline-offset: 2px; }
+.amostra-cor { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; vertical-align: -2px; margin-right: .35rem; }
+.dica { font-size: .92rem; color: var(--pg-suave); background: var(--pg-sup); border: 1px dashed var(--pg-linha); border-radius: 14px; padding: .8rem 1rem; }
+.dica strong { color: var(--pg-tinta); }
+
+/* ---------- o celular ---------- */
+.moldura { width: 380px; max-width: 100%; justify-self: center; background: #101114; border-radius: 52px; padding: 11px; box-shadow: 0 0 0 1px #34363c, 0 30px 60px rgb(0 0 0 / .25); }
+@media (max-width: 430px) { .moldura { padding: 6px; border-radius: 36px; } }
+.fone {
+  /* tokens do app proposto */
+  --fundo: #f4f5f7; --sup: #ffffff; --tinta: #16161d; --suave: #6b6b7b; --linha: #e5e6eb;
+  --acento: #5b47e0; --acento-tinta: #ffffff;
+  --agora: #e5484d; --atendendo: #1f9d55; --chegou: #d98a00;
+  --display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --texto: "Figtree", system-ui, sans-serif;
+  --hora: "Figtree", system-ui, sans-serif;
+  --mix: 20%;
+  position: relative; height: 760px; max-height: 82vh; border-radius: 42px; overflow: hidden;
+  background: var(--fundo); color: var(--tinta); font-family: var(--texto); font-size: 15px; line-height: 1.35;
+  display: grid; grid-template-rows: auto auto 1fr; isolation: isolate;
+}
+@media (max-width: 430px) { .fone { border-radius: 30px; } }
+.fone[data-destaque="coral"] { --acento: #e9572f; }
+.fone[data-destaque="petroleo"] { --acento: #17647f; }
+.fone[data-fonte="b"] { --display: "Outfit", system-ui, sans-serif; --texto: "Outfit", system-ui, sans-serif; --hora: "Outfit", system-ui, sans-serif; }
+.fone[data-fonte="c"] { --display: "Geist", system-ui, sans-serif; --texto: "Geist", system-ui, sans-serif; --hora: "Geist Mono", ui-monospace, monospace; }
+.fone[data-escuro="1"] {
+  --fundo: #101015; --sup: #1b1b23; --tinta: #f1f1f6; --suave: #9c9cad; --linha: #2a2a35;
+  --acento: #9d8cff; --acento-tinta: #14112b; --agora: #ff6b70; --atendendo: #4fd08a; --chegou: #f3b443; --mix: 30%;
+  color-scheme: dark;
+}
+.fone[data-escuro="1"][data-destaque="coral"] { --acento: #ff8a68; --acento-tinta: #2a0d04; }
+.fone[data-escuro="1"][data-destaque="petroleo"] { --acento: #6fc0dc; --acento-tinta: #06202a; }
+
+.f-status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font: 650 14px/1 -apple-system, var(--texto); position: relative; z-index: 3; }
+.f-ilha { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: 110px; height: 30px; border-radius: 20px; background: #000; }
+.f-bat { width: 24px; height: 12px; border: 1.6px solid currentColor; border-radius: 4px; padding: 1.5px; }
+.f-bat::before { content: ""; display: block; height: 100%; width: 72%; background: currentColor; border-radius: 1.5px; }
+
+.f-topo { padding: 4px 18px 12px; display: grid; gap: 12px; position: relative; z-index: 2; transition: background .3s, color .3s; }
+.fone[data-topo="bloco"] .f-topo { background: var(--acento); color: var(--acento-tinta); border-radius: 0 0 28px 28px; margin-top: -44px; padding-top: 52px; }
+.fone[data-topo="bloco"] .f-status { color: var(--acento-tinta); }
+.f-linha1 { display: flex; justify-content: space-between; align-items: center; }
+.f-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sup); color: var(--tinta); border: 1px solid var(--linha); }
+.f-botao-redondo { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--linha); background: var(--sup); color: var(--tinta); display: grid; place-items: center; cursor: pointer; }
+.fone[data-topo="bloco"] .f-botao-redondo, .fone[data-topo="bloco"] .f-avatar { border-color: transparent; background: color-mix(in srgb, var(--acento-tinta) 18%, transparent); color: var(--acento-tinta); }
+.f-data { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: end; }
+.f-numero { font-family: var(--display); font-weight: 750; font-size: 64px; line-height: .82; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.f-diames { display: grid; line-height: 1.1; padding-bottom: 4px; }
+.f-diames strong { font-family: var(--display); font-size: 20px; font-weight: 700; }
+.f-diames span { opacity: .7; font-size: 14px; }
+.f-resumo { display: flex; gap: 6px; flex-wrap: wrap; }
+.f-chip { font-size: 12.5px; font-weight: 650; padding: 5px 10px; border-radius: 999px; background: var(--sup); border: 1px solid var(--linha); display: inline-flex; align-items: center; gap: 5px; }
+.fone[data-topo="bloco"] .f-chip { background: color-mix(in srgb, var(--acento-tinta) 16%, transparent); border-color: transparent; color: inherit; }
+.f-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--atendendo); }
+
+.f-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.f-dia { display: grid; justify-items: center; gap: 2px; padding: 6px 0 7px; border-radius: 16px; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; position: relative; }
+.f-dia small { font-size: 11px; opacity: .65; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.f-dia b { font-family: var(--display); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.f-dia .f-pontos { display: flex; gap: 2px; height: 5px; }
+.f-dia .f-pontos i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55; }
+.f-dia[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.fone[data-topo="bloco"] .f-dia[aria-pressed="true"] { background: var(--acento-tinta); color: var(--acento); }
+.f-dia[disabled] { opacity: .35; cursor: default; }
+.f-dia[disabled] b { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+.f-abas { display: inline-flex; background: var(--sup); border: 1px solid var(--linha); border-radius: 999px; padding: 3px; justify-self: start; }
+.f-abas button { border: 0; background: none; color: var(--suave); font: 650 13px var(--texto); padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+.f-abas button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.fone[data-topo="bloco"] .f-abas { margin: 10px 18px 0; }
+.f-faixa-abas { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 0; }
+.fone[data-topo="bloco"] .f-faixa-abas { padding-top: 4px; }
+
+.f-rolagem { overflow-y: auto; overflow-x: hidden; position: relative; padding: 8px 12px 110px 8px; overscroll-behavior: contain; scrollbar-width: none; }
+.f-rolagem::-webkit-scrollbar { display: none; }
+.f-cab { display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)); gap: 0 5px; position: sticky; top: -8px; z-index: 4; background: var(--fundo); padding: 8px 0 8px; }
+.f-cab div { text-align: center; font: 700 13px var(--display); }
+.f-cab small { display: block; font: 500 10.5px var(--texto); color: var(--suave); }
+.f-grade { --l: 48px; display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)); grid-auto-rows: var(--l); gap: 0 5px; position: relative; }
+.f-grade::before { content: ""; position: absolute; inset: 0 0 0 40px; pointer-events: none; background-image: linear-gradient(to bottom, var(--linha) 1px, transparent 1px); background-size: 100% calc(var(--l) * 2); }
+.f-h { grid-column: 1; font: 600 11.5px var(--hora); color: var(--suave); font-variant-numeric: tabular-nums; transform: translateY(-7px); }
+.f-c {
+  --t: color-mix(in srgb, var(--cor) var(--mix), var(--sup));
+  position: relative; z-index: 2; margin: 2px 0; padding: 7px 8px 6px; border-radius: 14px; border: 0; text-align: left; cursor: pointer;
+  background: var(--t); color: var(--tinta); display: flex; flex-direction: column; gap: 1px; overflow: hidden; min-width: 0; font: inherit;
+  transition: transform .12s ease, opacity .25s;
+}
+.f-c:active { transform: scale(.965); }
+.f-c b { font: 700 13.5px/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.f-c .p { font-size: 11.5px; color: color-mix(in srgb, var(--cor) 72%, var(--tinta)); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.f-c .t { font: 500 10.5px var(--hora); color: var(--suave); margin-top: auto; font-variant-numeric: tabular-nums; }
+.f-c .st { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; }
+.f-c[data-st="EM_ATENDIMENTO"] .st { background: var(--atendendo); box-shadow: 0 0 0 0 var(--atendendo); animation: pulso 1.8s ease-out infinite; }
+.f-c[data-st="CHEGOU"] .st { background: var(--chegou); }
+.f-c[data-st="FINALIZADO"] { opacity: .45; }
+.f-c[data-st="FALTOU"] { opacity: .45; }
+.f-c[data-st="FALTOU"] b { text-decoration: line-through; }
+.f-c.curto { flex-direction: row; align-items: center; gap: 6px; padding-block: 4px; }
+.f-c.curto .t { display: none; }
+.f-c.apagado { opacity: .22; }
+@keyframes pulso { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--atendendo) 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+.f-agora { position: absolute; left: 34px; right: 0; height: 0; border-top: 2px solid var(--agora); z-index: 1; pointer-events: none; }
+.f-agora span { position: absolute; left: -34px; top: -10px; background: var(--agora); color: #fff; font: 700 10.5px var(--hora); padding: 3px 5px; border-radius: 6px; font-variant-numeric: tabular-nums; z-index: 5; }
+.f-fab { position: absolute; right: 18px; bottom: 26px; z-index: 6; width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--acento); color: var(--acento-tinta); font-size: 30px; font-weight: 400; cursor: pointer; box-shadow: 0 10px 24px color-mix(in srgb, var(--acento) 45%, transparent); transition: transform .15s; display: grid; place-items: center; }
+.f-fab:active { transform: scale(.92); }
+.f-home { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 130px; height: 5px; border-radius: 3px; background: var(--tinta); opacity: .85; z-index: 9; }
+
+.f-escurecer { position: absolute; inset: 0; background: rgb(8 8 14 / .42); z-index: 7; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.f-escurecer.aberto { opacity: 1; pointer-events: auto; }
+.f-folha {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; background: var(--sup); color: var(--tinta);
+  border-radius: 30px 30px 0 0; padding: 10px 20px 34px; display: grid; gap: 14px; max-height: 86%; overflow-y: auto;
+  transform: translateY(105%); transition: transform .38s cubic-bezier(.2, 1.15, .35, 1); touch-action: none;
+}
+.f-folha.aberta { transform: translateY(0); }
+.f-alca { width: 44px; height: 5px; border-radius: 3px; background: var(--linha); justify-self: center; cursor: grab; padding: 8px 0; background-clip: content-box; box-sizing: content-box; }
+.f-pilula { justify-self: center; background: var(--tinta); color: var(--sup); font: 700 13px var(--hora); padding: 7px 14px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.f-nome { font: 750 30px/1 var(--display); text-align: center; letter-spacing: -.02em; }
+.f-sub { text-align: center; color: var(--suave); font-size: 14px; margin-top: -6px; }
+.f-tempo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; background: var(--fundo); border-radius: 18px; padding: 12px 16px; }
+.f-tempo div { display: grid; }
+.f-tempo div:last-child { text-align: right; }
+.f-tempo strong { font: 700 22px var(--display); font-variant-numeric: tabular-nums; }
+.f-tempo small { color: var(--suave); font-size: 12px; }
+.f-tempo .dur { background: var(--tinta); color: var(--sup); font-weight: 700; font-size: 12.5px; padding: 6px 11px; border-radius: 999px; }
+.f-estados { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.f-estados button { border: 1px solid var(--linha); background: var(--fundo); color: var(--tinta); font: 650 13.5px var(--texto); border-radius: 14px; padding: 11px 6px; cursor: pointer; transition: background .2s, color .2s, transform .12s; }
+.f-estados button:active { transform: scale(.96); }
+.f-estados button[aria-pressed="true"] { background: var(--acento); color: var(--acento-tinta); border-color: var(--acento); }
+.f-pag { display: grid; gap: 6px; font-size: 14px; border-top: 1px solid var(--linha); padding-top: 12px; }
+.f-pag div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.f-pag .tot { font-weight: 750; }
+.f-aviso { position: absolute; left: 50%; bottom: 100px; transform: translate(-50%, 12px); z-index: 10; background: var(--tinta); color: var(--sup); font-size: 13px; font-weight: 600; padding: 9px 14px; border-radius: 14px; opacity: 0; transition: opacity .2s, transform .25s; pointer-events: none; white-space: nowrap; }
+.f-aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- tipografia e paleta ---------- */
+.especimes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+.especime { background: var(--pg-sup); border: 1px solid var(--pg-linha); border-radius: 18px; padding: 1.2rem 1.3rem; display: grid; gap: .8rem; min-width: 0; }
+.especime.recomendado { border-color: var(--pg-acento); box-shadow: 0 0 0 1px var(--pg-acento); }
+.especime .grande { font-size: 4.2rem; line-height: .85; letter-spacing: -.04em; font-weight: 750; }
+.especime .medio { font-size: 1.35rem; font-weight: 700; }
+.especime .horas { font-variant-numeric: tabular-nums; color: var(--pg-suave); }
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: .75rem; }
+.cor { border-radius: 16px; overflow: hidden; border: 1px solid var(--pg-linha); background: var(--pg-sup); }
+.cor .tinta { height: 64px; background: color-mix(in srgb, var(--c) 22%, var(--pg-sup)); display: flex; align-items: flex-end; padding: .5rem .7rem; }
+.cor .tinta b { font-family: var(--pg-display); color: color-mix(in srgb, var(--c) 75%, var(--pg-tinta)); }
+.cor .info { padding: .55rem .7rem; font-size: .85rem; display: grid; }
+.cor .info code { font-family: var(--pg-mono); font-size: .75rem; color: var(--pg-suave); }
+
+table { border-collapse: collapse; width: 100%; min-width: 36rem; }
+.tabela { overflow-x: auto; background: var(--pg-sup); border: 1px solid var(--pg-linha); border-radius: 18px; }
+th, td { text-align: left; padding: .8rem 1rem; border-bottom: 1px solid var(--pg-linha); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--pg-mono); font-weight: 500; font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--pg-suave); }
+td.num { font-family: var(--pg-mono); font-size: .85rem; white-space: nowrap; }
+
+.android { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1rem; }
+.android article { background: var(--pg-sup); border: 1px solid var(--pg-linha); border-radius: 18px; padding: 1.1rem 1.2rem; display: grid; gap: .4rem; align-content: start; }
+.android p { color: var(--pg-suave); font-size: .95rem; }
+
+.decisoes { display: grid; gap: .8rem; counter-reset: d; }
+.decisao { background: var(--pg-sup); border: 1px solid var(--pg-linha); border-radius: 18px; padding: 1.1rem 1.25rem; display: grid; grid-template-columns: 2.2rem 1fr; gap: .2rem 1rem; }
+.decisao::before { counter-increment: d; content: counter(d); grid-row: span 3; font-family: var(--pg-display); font-size: 2rem; font-weight: 750; line-height: 1; color: var(--pg-acento); }
+.decisao p { color: var(--pg-suave); }
+.decisao .rec { color: var(--pg-tinta); font-weight: 650; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fone *, .fone *::before { animation: none !important; transition-duration: .01ms !important; }
+}
+</style>
+
+<main>
+  <header class="intro">
+    <span class="rotulo">Agenda da clínica · direção visual · rascunho para consenso</span>
+    <h1>Curadoria visual da agenda</h1>
+    <p class="mudo">Sete referências analisadas contra o nosso problema real: uma folha do dia com três salas, quatro dentistas fixos, avulsos e uns quinze pacientes por dia. Abaixo, o que aproveitar de cada uma, uma proposta de consenso e um provador para você testar as combinações na nossa própria tela.</p>
+  </header>
+
+  <section class="secao" aria-labelledby="t-refs">
+    <header>
+      <span class="rotulo">Referências</span>
+      <h2 id="t-refs">O que cada amostra traz</h2>
+      <p class="mudo">Quase todas mostram uma lista de uma coluna só, com três ou quatro compromissos por dia. A nossa agenda tem três salas ao mesmo tempo e um dia cheio. Por isso a estrutura vem principalmente da referência 4, e o acabamento vem das outras.</p>
+    </header>
+    <div class="refs" id="refs"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-consenso">
+    <header>
+      <span class="rotulo">Proposta de consenso</span>
+      <h2 id="t-consenso">Seis princípios para o visual</h2>
+    </header>
+    <div class="principios">
+      <article class="principio"><span class="de">Ref. 4</span><h3>A grade por sala continua sendo a base</h3><p>Ela resolve o problema das setinhas do papel. As referências entram no acabamento: cantos, cores, tipografia e movimento.</p></article>
+      <article class="principio"><span class="de">Ref. 1, 2 e 7</span><h3>A data é a protagonista do topo</h3><p>Número grande do dia, faixa da semana com pontinhos de ocupação e um resumo curto: quantas consultas, quantas em atendimento.</p></article>
+      <article class="principio"><span class="de">Ref. 4 e 7</span><h3>Cor com função</h3><p>Cada profissional tem um tom suave e fixo. Cor forte fica só para a ação principal e para os estados que pedem atenção.</p></article>
+      <article class="principio"><span class="de">Contra ref. 2 e 5</span><h3>Densidade antes de enfeite</h3><p>Sem ilustrações, ícones decorativos ou fotos nos cartões. Um dia com quinze pacientes precisa caber e ser lido de relance.</p></article>
+      <article class="principio"><span class="de">Ref. 6 e 7</span><h3>Detalhe numa folha que sobe</h3><p>Horário numa pílula no topo, nome grande, e início, duração e fim lado a lado. Fecha arrastando para baixo.</p></article>
+      <article class="principio"><span class="de">Ref. 2 e 4</span><h3>Movimento que explica</h3><p>O dia desliza para o lado em que você foi, a folha sobe com um leve elástico, a consulta nova cresce no lugar dela na grade.</p></article>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-provador">
+    <header>
+      <span class="rotulo">Provador</span>
+      <h2 id="t-provador">Teste as combinações na nossa tela</h2>
+      <p class="mudo">É a folha do dia já no estilo proposto. Toque nos dias da semana, numa consulta, nos estados dentro dela e no botão +. As opções ao lado mudam o celular na hora.</p>
+    </header>
+    <div class="provador">
+      <div class="controles">
+        <fieldset class="controle">
+          <legend class="rotulo">Tipografia</legend>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="fonte" value="a" id="fonte-a" checked><span><strong style="font-family:'Bricolage Grotesque'">A · Viva</strong><small>Bricolage + Figtree</small></span></label>
+            <label class="opcao"><input type="radio" name="fonte" value="b" id="fonte-b"><span><strong style="font-family:Outfit">B · Geométrica</strong><small>Outfit</small></span></label>
+            <label class="opcao"><input type="radio" name="fonte" value="c" id="fonte-c"><span><strong style="font-family:Geist">C · Precisa</strong><small>Geist + Geist Mono</small></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="controle">
+          <legend class="rotulo">Cor de destaque</legend>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="destaque" value="uva" id="destaque-uva" checked><span><strong><i class="amostra-cor" style="background:#5b47e0"></i>Uva</strong><small>longe das cores de estado</small></span></label>
+            <label class="opcao"><input type="radio" name="destaque" value="coral" id="destaque-coral"><span><strong><i class="amostra-cor" style="background:#e9572f"></i>Coral</strong><small>calorosa, ref. 1 e 6</small></span></label>
+            <label class="opcao"><input type="radio" name="destaque" value="petroleo" id="destaque-petroleo"><span><strong><i class="amostra-cor" style="background:#17647f"></i>Petróleo</strong><small>clínica, a atual</small></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="controle">
+          <legend class="rotulo">Topo</legend>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="topo" value="claro" id="topo-claro" checked><span><strong>Claro</strong><small>ref. 1 e 7</small></span></label>
+            <label class="opcao"><input type="radio" name="topo" value="bloco" id="topo-bloco"><span><strong>Bloco colorido</strong><small>ref. 6</small></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="controle">
+          <legend class="rotulo">Tema do celular</legend>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="escuro" value="0" id="escuro-0" checked><span><strong>Claro</strong></span></label>
+            <label class="opcao"><input type="radio" name="escuro" value="1" id="escuro-1"><span><strong>Escuro</strong></span></label>
+          </div>
+        </fieldset>
+        <p class="dica"><strong>Experimente:</strong> mude de dia pela faixa da semana para ver a grade deslizar; abra a Ana e troque o estado; arraste a folha para baixo pela alça; toque em + para encaixar uma consulta nova. Domingo aparece riscado porque a clínica não abre.</p>
+      </div>
+
+      <div class="moldura">
+        <div class="fone" id="fone" data-fonte="a" data-destaque="uva" data-topo="claro" data-escuro="0">
+          <div class="f-status"><span>14:40</span><span class="f-ilha"></span><span class="f-bat"></span></div>
+          <div class="f-topo">
+            <div class="f-linha1">
+              <span class="f-avatar" title="Recepção">RE</span>
+              <button class="f-botao-redondo" aria-label="Bloquear período" type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              </button>
+            </div>
+            <div class="f-data">
+              <div class="f-numero" id="f-numero">03</div>
+              <div class="f-diames"><strong id="f-diasemana">Quinta</strong><span id="f-mes">dezembro · hoje</span></div>
+            </div>
+            <div class="f-resumo" id="f-resumo"></div>
+            <div class="f-semana" id="f-semana"></div>
+          </div>
+          <div style="display:grid;grid-template-rows:auto 1fr;min-height:0">
+            <div class="f-faixa-abas">
+              <div class="f-abas" role="group" aria-label="Filtro">
+                <button type="button" aria-pressed="true" data-aba="todos">Salas</button>
+                <button type="button" aria-pressed="false" data-aba="meu">Minha agenda</button>
+              </div>
+            </div>
+            <div class="f-rolagem" id="f-rolagem">
+              <div class="f-cab"><div></div><div>Sala 1<small>Gleuberson · Laiane</small></div><div>Sala 2<small>Rotativa</small></div><div>Sala 3<small>Jackson · Laura</small></div></div>
+              <div class="f-grade" id="f-grade"></div>
+            </div>
+          </div>
+          <button class="f-fab" id="f-fab" type="button" aria-label="Marcar consulta">+</button>
+          <div class="f-escurecer" id="f-escurecer"></div>
+          <section class="f-folha" id="f-folha" aria-label="Detalhe da consulta"></section>
+          <div class="f-aviso" id="f-aviso" role="status"></div>
+          <span class="f-home"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-tipo">
+    <header>
+      <span class="rotulo">Tipografia</span>
+      <h2 id="t-tipo">Três pares de fontes</h2>
+      <p class="mudo">Todas são gratuitas, variáveis (um arquivo por família, o que pesa pouco no Android) e têm números de largura fixa para os horários alinharem.</p>
+    </header>
+    <div class="especimes">
+      <article class="especime recomendado">
+        <span class="rotulo">A · Viva · recomendada</span>
+        <div class="grande" style="font-family:'Bricolage Grotesque'">03</div>
+        <div class="medio" style="font-family:'Bricolage Grotesque'">Beatriz · Canal 46</div>
+        <p style="font-family:Figtree">Dra. Laura · Sala 3. Texto corrido em Figtree, muito legível em tela pequena.</p>
+        <p class="horas" style="font-family:Figtree">08:00 · 09:30 · 14:40 · 16:30</p>
+        <p class="mudo" style="font-size:.9rem">Personalidade nos números e nomes, sem perder a leitura. É a mais divertida das três.</p>
+      </article>
+      <article class="especime">
+        <span class="rotulo">B · Geométrica</span>
+        <div class="grande" style="font-family:Outfit">03</div>
+        <div class="medio" style="font-family:Outfit">Beatriz · Canal 46</div>
+        <p style="font-family:Outfit">Dra. Laura · Sala 3. Uma família só, redonda e amigável.</p>
+        <p class="horas" style="font-family:Outfit">08:00 · 09:30 · 14:40 · 16:30</p>
+        <p class="mudo" style="font-size:.9rem">Próxima das referências 1 e 5. Fica genérica em telas cheias de texto pequeno.</p>
+      </article>
+      <article class="especime">
+        <span class="rotulo">C · Precisa</span>
+        <div class="grande" style="font-family:Geist">03</div>
+        <div class="medio" style="font-family:Geist">Beatriz · Canal 46</div>
+        <p style="font-family:Geist">Dra. Laura · Sala 3. Neutra, com cara de ferramenta.</p>
+        <p class="horas" style="font-family:'Geist Mono'">08:00 · 09:30 · 14:40 · 16:30</p>
+        <p class="mudo" style="font-size:.9rem">Próxima da referência 7. Muito organizada, menos calorosa.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-paleta">
+    <header>
+      <span class="rotulo">Paleta</span>
+      <h2 id="t-paleta">Um tom fixo por profissional</h2>
+      <p class="mudo">Tons terrosos e suaves, inspirados na referência 7, que convivem bem lado a lado nas três colunas. Verde, âmbar e vermelho ficam reservados para atendendo, chegou e atrasado, e nenhum profissional usa essas cores.</p>
+    </header>
+    <div class="paleta" id="paleta"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-mov">
+    <header>
+      <span class="rotulo">Movimento</span>
+      <h2 id="t-mov">Transições propostas</h2>
+      <p class="mudo">Curtas, sempre ligadas a uma ação, e desligadas para quem ativa "reduzir movimento" no celular.</p>
+    </header>
+    <div class="tabela">
+      <table>
+        <thead><tr><th>Ação</th><th>Movimento</th><th>Duração</th></tr></thead>
+        <tbody>
+          <tr><td>Trocar de dia</td><td>A grade sai e entra deslizando para o lado do dia escolhido; o número grande troca junto.</td><td class="num">220 ms</td></tr>
+          <tr><td>Abrir consulta</td><td>A folha sobe com um leve elástico e o fundo escurece.</td><td class="num">380 ms</td></tr>
+          <tr><td>Fechar consulta</td><td>Arrastar a alça para baixo, tocar fora ou usar o botão voltar do Android.</td><td class="num">240 ms</td></tr>
+          <tr><td>Marcar consulta</td><td>O cartão novo cresce no lugar dele na grade, com um pequeno ressalto.</td><td class="num">320 ms</td></tr>
+          <tr><td>Mudar estado</td><td>O botão do estado acende e o ponto no cartão muda de cor.</td><td class="num">180 ms</td></tr>
+          <tr><td>Em atendimento</td><td>O ponto verde pulsa devagar enquanto a consulta acontece.</td><td class="num">contínuo</td></tr>
+          <tr><td>Tocar em qualquer cartão</td><td>O cartão afunda um pouco sob o dedo.</td><td class="num">120 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-android">
+    <header>
+      <span class="rotulo">Android</span>
+      <h2 id="t-android">Cuidados para o Android desde o começo</h2>
+    </header>
+    <div class="android">
+      <article><h3>Botão voltar fecha a folha</h3><p>No Android, o gesto ou botão de voltar precisa fechar a consulta aberta, e não sair do app. Isso entra na estrutura da navegação.</p></article>
+      <article><h3>Toques de 48 dp</h3><p>O Android pede 48 dp como área mínima de toque, um pouco mais que os 44 pt do iPhone. Usamos 48 nos dois.</p></article>
+      <article><h3>Sem desfoque de vidro</h3><p>Efeitos de vidro fosco pesam em celulares Android intermediários. Fundo escurecido sólido no lugar, com o mesmo efeito visual.</p></article>
+      <article><h3>Só transformações leves</h3><p>As animações mexem apenas em posição, escala e transparência, que o celular processa sem engasgar.</p></article>
+      <article><h3>Vibração curta ao marcar</h3><p>Ao confirmar uma consulta, uma vibração de 10 ms no Android. O iPhone ignora, sem prejuízo.</p></article>
+      <article><h3>Cor da barra do sistema</h3><p>A barra de status do Android acompanha a cor do topo do app, no claro e no escuro.</p></article>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-dec">
+    <header>
+      <span class="rotulo">Para fechar</span>
+      <h2 id="t-dec">Quatro decisões</h2>
+      <p class="mudo">Teste no provador e me diga a sua escolha em cada uma. Pode ser diferente da minha recomendação.</p>
+    </header>
+    <div class="decisoes">
+      <article class="decisao"><h3>Tipografia</h3><p>A Viva, B Geométrica ou C Precisa.</p><p class="rec">Recomendo A: tem personalidade nos números grandes e continua legível nos cartões pequenos.</p></article>
+      <article class="decisao"><h3>Cor de destaque</h3><p>Uva, Coral ou Petróleo.</p><p class="rec">Recomendo Uva. Coral fica perto do vermelho de "atrasado" e do âmbar de "chegou", e confunde o estado à primeira vista.</p></article>
+      <article class="decisao"><h3>Topo</h3><p>Claro ou bloco colorido.</p><p class="rec">Recomendo claro. A grade já tem muitas cores dos profissionais, e o bloco colorido disputa atenção com elas.</p></article>
+      <article class="decisao"><h3>Barra de abas embaixo</h3><p>As referências 2, 3 e 4 usam uma barra de abas no rodapé.</p><p class="rec">Recomendo deixar para depois. Hoje temos só a folha do dia; a barra faz sentido quando entrar a visão da semana (inspirada na ref. 7, à direita) ou um resumo financeiro para a recepção.</p></article>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  /* ---------- referências ---------- */
+  const REFS = [
+    { img: 'refs/1.jpg', titulo: 'Calendário suave', selo: 'cor · semana',
+      levar: ['Faixa da semana com pontinhos nos dias que têm consulta', 'Tons pastel claros por tipo de compromisso', 'Cantos bem arredondados e muito respiro'],
+      deixar: ['Emoji no título', 'Só três compromissos por tela: pouco para um dia de clínica'] },
+    { img: 'refs/2.jpg', titulo: 'Linha do tempo com "Agora"', selo: 'resumo · agora',
+      levar: ['Resumo do dia no topo ("0 de 5 concluídas")', 'Marcador "Agora" na linha do tempo', 'Tempo restante da consulta em andamento', 'Fim de semana destacado em vermelho: o nosso domingo fechado'],
+      deixar: ['Ilustrações grandes em cada cartão', 'Fundo em degradê colorido', 'Saudação genérica'] },
+    { img: 'refs/3.jpg', titulo: 'Lista com passado apagado', selo: 'estados',
+      levar: ['Compromissos passados em cinza e o atual em destaque', 'Faixa de "agora" atravessando o horário'],
+      deixar: ['Barra inferior só com ícones, sem nome', 'Uma coluna só: não mostra as salas'] },
+    { img: 'refs/4.jpg', titulo: 'Grade em colunas', selo: 'estrutura', destaque: true,
+      levar: ['A mais próxima da nossa folha: várias colunas lado a lado', 'Blocos coloridos com o horário embaixo', 'Linha vermelha do agora com o horário numa etiqueta', 'Filtro por cor no topo, útil para "Minha agenda"'],
+      deixar: ['Texto pequeno demais e quebrando no meio da palavra'] },
+    { img: 'refs/5.jpg', titulo: 'Contraste neon', selo: 'tipografia',
+      levar: ['Números grandes e confiantes', 'Botões redondos de ação e filtros em pílula', 'Cartão de resumo de valores, bom para a recepção no futuro'],
+      deixar: ['Verde-limão neon: cansa e perde contraste o dia todo', 'Fotos de pessoas: não temos cadastro de paciente', 'Logotipo de outra empresa'] },
+    { img: 'refs/6.jpg', titulo: 'Bloco colorido e folha de detalhe', selo: 'detalhe',
+      levar: ['Detalhe numa folha que sobe, com alça', 'Horário numa pílula escura no topo do detalhe', 'Etiquetas de duração ("1h", "1h 30m")', 'Topo em bloco de cor, como opção'],
+      deixar: ['Avatares de participantes: não se aplica'] },
+    { img: 'refs/7.jpg', titulo: 'Números grandes e tons terrosos', selo: 'data · paleta',
+      levar: ['Data enorme como elemento principal', 'Paleta terrosa e suave: mostarda, sálvia, malva, azul', 'Início, duração e fim lado a lado', 'Visão da semana com mini linha do tempo por dia, para o futuro'],
+      deixar: ['Fuso horário de outras cidades', 'Cartões gigantes: cabem dois por tela'] },
+  ];
+  document.getElementById('refs').innerHTML = REFS.map((r, i) => `
+    <article class="ref${r.destaque ? ' destaque' : ''}">
+      <figure><img src="${r.img}" alt="Referência ${i + 1}: ${r.titulo}" loading="lazy"></figure>
+      <div class="corpo">
+        <div class="titulo"><h3>${i + 1}. ${r.titulo}</h3><span class="selo">${r.destaque ? 'base da estrutura' : r.selo}</span></div>
+        <div><div class="lista-rotulo levar">Levamos</div><ul class="lista levar">${r.levar.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+        <div><div class="lista-rotulo deixar">Deixamos</div><ul class="lista deixar">${r.deixar.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+      </div>
+    </article>`).join('');
+
+  /* ---------- profissionais e paleta ---------- */
+  const PROF = {
+    g: { nome: 'Dr. Gleuberson', curto: 'Gleuberson', cor: '#5f9474', tom: 'Sálvia', sala: 1 },
+    li: { nome: 'Dra. Laiane', curto: 'Laiane', cor: '#b06a8c', tom: 'Malva', sala: 1 },
+    j: { nome: 'Dr. Jackson', curto: 'Jackson', cor: '#4f74b3', tom: 'Ardósia', sala: 3 },
+    la: { nome: 'Dra. Laura', curto: 'Laura', cor: '#c4922c', tom: 'Mostarda', sala: 3 },
+    m: { nome: 'Dr. Marcos', curto: 'Marcos', cor: '#a46f52', tom: 'Argila', sala: 2, avulso: true },
+    b: { nome: 'Dra. Bianca', curto: 'Bianca', cor: '#2f9196', tom: 'Turquesa', sala: 2, avulso: true },
+  };
+  document.getElementById('paleta').innerHTML = Object.values(PROF).map((p) => `
+    <div class="cor" style="--c:${p.cor}">
+      <div class="tinta"><b>${p.curto}</b></div>
+      <div class="info"><strong>${p.tom}</strong><code>${p.cor}</code><span class="mudo">${p.avulso ? 'avulso' : 'fixo · Sala ' + p.sala}</span></div>
+    </div>`).join('') + `
+    <div class="cor" style="--c:#1f9d55"><div class="tinta"><b>Atendendo</b></div><div class="info"><strong>Estado</strong><code>#1f9d55</code><span class="mudo">só para estado</span></div></div>
+    <div class="cor" style="--c:#d98a00"><div class="tinta"><b>Chegou</b></div><div class="info"><strong>Estado</strong><code>#d98a00</code><span class="mudo">só para estado</span></div></div>
+    <div class="cor" style="--c:#e5484d"><div class="tinta"><b>Atrasado</b></div><div class="info"><strong>Estado e agora</strong><code>#e5484d</code><span class="mudo">só para estado</span></div></div>`;
+
+  /* ---------- dados do provador ---------- */
+  const H = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
+  const hh = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const INICIO = H('13:00'), FIM = H('19:00'), PASSO = 30, AGORA = H('14:40');
+  const SEMANA = [
+    { n: 30, d: 'Seg', mes: 'novembro' }, { n: 1, d: 'Ter', mes: 'dezembro' }, { n: 2, d: 'Qua', mes: 'dezembro' },
+    { n: 3, d: 'Qui', mes: 'dezembro', hoje: true }, { n: 4, d: 'Sex', mes: 'dezembro' }, { n: 5, d: 'Sáb', mes: 'dezembro' },
+    { n: 6, d: 'Dom', mes: 'dezembro', fechado: true },
+  ];
+  const NOMES_DIA = { Seg: 'Segunda', Ter: 'Terça', Qua: 'Quarta', Qui: 'Quinta', Sex: 'Sexta', Sáb: 'Sábado', Dom: 'Domingo' };
+  const PACIENTES = ['Carla', 'Bruno', 'Helena', 'Otávio', 'Sofia', 'Diego', 'Lívia', 'Mateus', 'Clara', 'Renan', 'Alice', 'Igor', 'Marina', 'Caio', 'Nina', 'Vitor', 'Júlia', 'Davi'];
+  const PROCS = ['Avaliação', 'Limpeza', 'Restauração 26', 'Canal 36', 'Clareamento', 'Extração 38', 'Manutenção ortodôntica', 'Coroa: prova', 'Resina 11'];
+
+  const HOJE = [
+    { s: 1, p: 'li', pac: 'Carla', i: '13:00', f: '14:00', st: 'FINALIZADO', proc: 'Clareamento: moldagem' },
+    { s: 3, p: 'j', pac: 'Bruno', i: '13:00', f: '13:30', st: 'FINALIZADO', proc: 'Avaliação' },
+    { s: 1, p: 'g', pac: 'Lucas', i: '14:00', f: '15:00', st: 'EM_ATENDIMENTO', proc: 'Manutenção ortodôntica' },
+    { s: 2, p: 'la', pac: 'Paula', i: '14:30', f: '15:30', st: 'EM_ATENDIMENTO', proc: 'Avaliação' },
+    { s: 3, p: 'j', pac: 'Ana', i: '14:00', f: '15:30', st: 'EM_ATENDIMENTO', proc: 'Coroa: prova', pag: [['Pix', 800], ['Crédito 10x', 2000]] },
+    { s: 3, p: 'la', pac: 'Pedro', i: '15:30', f: '16:00', st: 'CHEGOU', proc: 'Restauração 26' },
+    { s: 1, p: 'g', pac: 'Maria', i: '16:30', f: '17:30', st: 'AGENDADO', proc: 'Resina 11 e 21' },
+    { s: 2, p: 'b', pac: 'Rafael', i: '16:30', f: '17:00', st: 'AGENDADO', proc: 'Avaliação' },
+    { s: 3, p: 'la', pac: 'Beatriz', i: '16:30', f: '18:00', st: 'AGENDADO', proc: 'Canal 46' },
+    { s: 3, p: 'j', pac: 'Thiago', i: '18:00', f: '19:00', st: 'AGENDADO', proc: 'Restauração 15' },
+  ];
+  const ENCAIXES = [
+    { s: 2, p: 'la', pac: 'Joana', i: '18:00', f: '19:00', proc: 'Avaliação' },
+    { s: 1, p: 'li', pac: 'Renata', i: '15:30', f: '16:30', proc: 'Limpeza' },
+    { s: 2, p: 'm', pac: 'Sérgio', i: '15:30', f: '16:30', proc: 'Extração 48' },
+  ];
+
+  function gerarDia(idx) {
+    let semente = idx * 9301 + 49297;
+    const rnd = () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
+    const pref = { 1: ['g', 'li'], 2: ['m', 'b', 'la', 'j'], 3: ['j', 'la'] };
+    const lista = [];
+    for (const s of [1, 2, 3]) {
+      let t = INICIO + (rnd() < .5 ? 0 : 30);
+      while (t < FIM) {
+        if (rnd() < (s === 2 ? .45 : .28)) { t += 30; continue; }
+        const dur = Math.min([30, 60, 60, 90][Math.floor(rnd() * 4)], FIM - t);
+        const p = pref[s][Math.floor(rnd() * pref[s].length)];
+        if (!lista.some((x) => x.p === p && H(x.i) < t + dur && t < H(x.f))) {
+          lista.push({ s, p, pac: PACIENTES[Math.floor(rnd() * PACIENTES.length)], i: hh(t), f: hh(t + dur), proc: PROCS[Math.floor(rnd() * PROCS.length)], st: idx < 3 ? (rnd() < .1 ? 'FALTOU' : 'FINALIZADO') : 'AGENDADO' });
+        }
+        t += dur;
+      }
+    }
+    return lista;
+  }
+  const DIAS = SEMANA.map((d, i) => (d.fechado ? [] : d.hoje ? HOJE.map((x) => ({ ...x })) : gerarDia(i)));
+
+  /* ---------- provador ---------- */
+  const fone = document.getElementById('fone');
+  const grade = document.getElementById('f-grade');
+  const folha = document.getElementById('f-folha');
+  const escurecer = document.getElementById('f-escurecer');
+  const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let diaAtual = 3, soMinha = false, encaixe = 0, abertoIdx = null;
+
+  function nomeEstado(st) { return { AGENDADO: 'Agendado', CHEGOU: 'Chegou', EM_ATENDIMENTO: 'Atendendo', FINALIZADO: 'Finalizado', FALTOU: 'Faltou' }[st]; }
+
+  function desenharSemana() {
+    document.getElementById('f-semana').innerHTML = SEMANA.map((d, i) => {
+      const n = DIAS[i].length;
+      const pontos = d.fechado || !n ? 0 : n < 8 ? 1 : n < 11 ? 2 : 3; // ocupação: pouco, médio, cheio
+      return `<button type="button" class="f-dia" data-dia="${i}" aria-pressed="${i === diaAtual}"${d.fechado ? ' disabled aria-label="Domingo, fechado"' : ''}>
+        <small>${d.d}</small><b>${d.n}</b><span class="f-pontos">${'<i></i>'.repeat(pontos)}</span></button>`;
+    }).join('');
+  }
+
+  function desenharTopo() {
+    const d = SEMANA[diaAtual], lista = DIAS[diaAtual];
+    document.getElementById('f-numero').textContent = String(d.n).padStart(2, '0');
+    document.getElementById('f-diasemana').textContent = NOMES_DIA[d.d];
+    document.getElementById('f-mes').textContent = d.mes + (d.hoje ? ' · hoje' : '');
+    const atend = lista.filter((x) => x.st === 'EM_ATENDIMENTO').length;
+    const fin = lista.filter((x) => x.st === 'FINALIZADO').length;
+    document.getElementById('f-resumo').innerHTML =
+      `<span class="f-chip">${lista.length} consultas</span>` +
+      (atend ? `<span class="f-chip"><i></i>${atend} atendendo</span>` : '') +
+      (fin ? `<span class="f-chip">${fin} finalizadas</span>` : '');
+  }
+
+  function desenharGrade(novoIdx) {
+    const lista = DIAS[diaAtual];
+    let html = '';
+    for (let m = INICIO, r = 1; m < FIM; m += PASSO, r++) html += `<div class="f-h" style="grid-row:${r}">${m % 60 ? '' : hh(m)}</div>`;
+    lista.forEach((c, i) => {
+      const linha = (H(c.i) - INICIO) / PASSO + 1, span = (H(c.f) - H(c.i)) / PASSO, p = PROF[c.p];
+      const apagado = soMinha && c.p !== 'g';
+      html += `<button type="button" class="f-c${span === 1 ? ' curto' : ''}${apagado ? ' apagado' : ''}" data-i="${i}" data-st="${c.st}"
+        style="grid-row:${linha} / span ${span};grid-column:${c.s + 1};--cor:${p.cor}" aria-label="${c.pac}, ${p.nome}, ${c.i} às ${c.f}, ${nomeEstado(c.st)}">
+        <b>${c.pac}</b><span class="p">${p.curto}</span><span class="t">${c.i}–${c.f}</span><span class="st"></span></button>`;
+    });
+    if (SEMANA[diaAtual].hoje) {
+      const top = ((AGORA - INICIO) / PASSO) * 48;
+      html += `<div class="f-agora" style="top:${top}px"><span>${hh(AGORA)}</span></div>`;
+    }
+    if (SEMANA[diaAtual].fechado) html += `<div style="grid-column:2 / span 3;grid-row:2 / span 3;display:grid;place-items:center;color:var(--suave);font-weight:600">Domingo: clínica fechada</div>`;
+    grade.style.gridTemplateRows = `repeat(${(FIM - INICIO) / PASSO}, 48px)`;
+    grade.innerHTML = html;
+    if (novoIdx != null && !reduzir.matches) {
+      const el = grade.querySelector(`.f-c[data-i="${novoIdx}"]`);
+      if (el) el.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }
+  }
+
+  function trocarDia(novo) {
+    if (novo === diaAtual || SEMANA[novo].fechado) return;
+    const dir = novo > diaAtual ? 1 : -1;
+    const rol = document.getElementById('f-rolagem');
+    const aplicar = () => { diaAtual = novo; desenharSemana(); desenharTopo(); desenharGrade(); };
+    if (reduzir.matches) { aplicar(); return; }
+    const num = document.getElementById('f-numero');
+    num.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${-10 * dir}px)`, opacity: 0 }], { duration: 110, easing: 'ease-in' });
+    rol.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-28 * dir}px)`, opacity: 0 }], { duration: 120, easing: 'ease-in' }).onfinish = () => {
+      aplicar();
+      rol.animate([{ transform: `translateX(${28 * dir}px)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      num.animate([{ transform: `translateY(${10 * dir}px)`, opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    };
+  }
+
+  function abrirFolha(i) {
+    abertoIdx = i;
+    const c = DIAS[diaAtual][i], p = PROF[c.p];
+    const dur = H(c.f) - H(c.i);
+    const durTxt = dur >= 60 ? `${Math.floor(dur / 60)}h${dur % 60 ? ' ' + (dur % 60) + 'min' : ''}` : `${dur} min`;
+    folha.innerHTML = `
+      <div class="f-alca" id="f-alca" aria-hidden="true"></div>
+      <div class="f-pilula">${c.i} – ${c.f}</div>
+      <div class="f-nome">${c.pac}</div>
+      <div class="f-sub"><span style="color:${p.cor};font-weight:700">●</span> ${p.nome} · Sala ${c.s} · ${c.proc}</div>
+      <div class="f-tempo"><div><small>Início</small><strong>${c.i}</strong></div><span class="dur">${durTxt}</span><div><small>Fim</small><strong>${c.f}</strong></div></div>
+      <div class="f-estados">${['CHEGOU', 'EM_ATENDIMENTO', 'FINALIZADO', 'FALTOU'].map((s) => `<button type="button" data-st="${s}" aria-pressed="${c.st === s}">${nomeEstado(s)}</button>`).join('')}</div>
+      ${c.pag ? `<div class="f-pag">${c.pag.map(([f, v]) => `<div><span>${f}</span><span>R$ ${v.toLocaleString('pt-BR')},00</span></div>`).join('')}<div class="tot"><span>Total</span><span>R$ ${c.pag.reduce((s, x) => s + x[1], 0).toLocaleString('pt-BR')},00</span></div></div>` : ''}`;
+    folha.style.transition = '';
+    folha.style.transform = '';
+    escurecer.classList.add('aberto');
+    requestAnimationFrame(() => folha.classList.add('aberta'));
+    ligarArraste();
+  }
+
+  function fecharFolha() {
+    folha.style.transition = '';
+    folha.style.transform = '';
+    folha.classList.remove('aberta');
+    escurecer.classList.remove('aberto');
+    abertoIdx = null;
+  }
+
+  function ligarArraste() {
+    const alca = document.getElementById('f-alca');
+    let y0 = null, dy = 0;
+    const mover = (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); folha.style.transform = `translateY(${dy}px)`; };
+    const soltar = () => {
+      if (y0 == null) return;
+      y0 = null;
+      if (dy > 90) fecharFolha(); else { folha.style.transition = ''; folha.style.transform = ''; }
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar);
+    };
+    alca.addEventListener('pointerdown', (e) => {
+      y0 = e.clientY; dy = 0; folha.style.transition = 'none';
+      window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar);
+    });
+  }
+
+  function aviso(txt) {
+    const a = document.getElementById('f-aviso');
+    a.textContent = txt; a.classList.add('ver');
+    clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('ver'), 2200);
+  }
+
+  fone.addEventListener('click', (e) => {
+    const dia = e.target.closest('.f-dia');
+    if (dia) return trocarDia(Number(dia.dataset.dia));
+    const card = e.target.closest('.f-c');
+    if (card) return abrirFolha(Number(card.dataset.i));
+    if (e.target === escurecer) return fecharFolha();
+    const est = e.target.closest('.f-estados button');
+    if (est && abertoIdx != null) {
+      const c = DIAS[diaAtual][abertoIdx];
+      c.st = est.dataset.st;
+      folha.querySelectorAll('.f-estados button').forEach((b) => b.setAttribute('aria-pressed', String(b === est)));
+      desenharGrade(); desenharTopo();
+      if (!reduzir.matches) est.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 220 });
+      return;
+    }
+    const aba = e.target.closest('[data-aba]');
+    if (aba) {
+      soMinha = aba.dataset.aba === 'meu';
+      fone.querySelectorAll('[data-aba]').forEach((b) => b.setAttribute('aria-pressed', String(b === aba)));
+      desenharGrade();
+      if (soMinha) aviso('Vendo como Dr. Gleuberson');
+      return;
+    }
+    if (e.target.closest('#f-fab')) {
+      if (!SEMANA[diaAtual].hoje) { trocarDia(3); return; }
+      const novo = ENCAIXES[encaixe];
+      if (!novo) {
+        if (!reduzir.matches) e.target.closest('#f-fab').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+        aviso('Sem mais horários livres na demonstração');
+        return;
+      }
+      encaixe++;
+      DIAS[3].push({ ...novo, st: 'AGENDADO' });
+      desenharGrade(DIAS[3].length - 1); desenharTopo(); desenharSemana();
+      const el = grade.querySelector(`.f-c[data-i="${DIAS[3].length - 1}"]`);
+      if (el) el.scrollIntoView({ block: 'nearest', behavior: reduzir.matches ? 'auto' : 'smooth' });
+      aviso(`${novo.pac} marcada às ${novo.i} na Sala ${novo.s}`);
+    }
+  });
+
+  document.querySelector('.controles').addEventListener('change', (e) => {
+    const n = e.target.name;
+    if (['fonte', 'destaque', 'topo', 'escuro'].includes(n)) fone.dataset[n] = e.target.value;
+    try { localStorage.setItem('curadoria-' + n, e.target.value); } catch (err) { /* ignore */ }
+  });
+  ['fonte', 'destaque', 'topo', 'escuro'].forEach((n) => {
+    let v = null;
+    try { v = localStorage.getItem('curadoria-' + n); } catch (err) { /* ignore */ }
+    const r = v && document.querySelector(`input[name="${n}"][value="${v}"]`);
+    if (r) { r.checked = true; fone.dataset[n] = v; }
+  });
+
+  desenharSemana(); desenharTopo(); desenharGrade();
+  const rol = document.getElementById('f-rolagem');
+  rol.scrollTop = ((AGORA - INICIO) / PASSO) * 48 - 140;
+})();
+</script>
