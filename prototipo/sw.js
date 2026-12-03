@@ -4,8 +4,8 @@
  * última versão guardada. Os dados da agenda (Supabase) NUNCA passam por aqui:
  * vêm sempre direto do servidor, para ninguém ver agenda velha achando que é a atual.
  */
-const CACHE = 'agenda-v1';
-const ARQUIVOS = ['./', 'app.html', 'app.css', 'app.js', 'regras.js', 'dados.js', 'dados-nuvem.js', 'config.js',
+const CACHE = 'agenda-v2';
+const ARQUIVOS = ['app', 'app.css', 'app.js', 'regras.js', 'dados.js', 'dados-nuvem.js', 'config.js',
   'manifest.webmanifest', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // Supabase e CDN: direto da rede
   e.respondWith(
     fetch(e.request)
-      .then((r) => { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copia)); return r; })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('app.html'))),
+      .then((r) => { if (!r.ok || r.redirected) return r; const copia = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copia)); return r; })
+      .catch(() => caches.match(e.request).then((r) => r || caches.match('app'))),
   );
 });

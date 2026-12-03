@@ -3,7 +3,7 @@
   "short_name": "Agenda",
   "description": "Agenda compartilhada da clínica: uma coluna por sala, ao vivo para todos.",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "app",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
