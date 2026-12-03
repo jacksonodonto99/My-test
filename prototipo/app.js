@@ -24,7 +24,8 @@
   const aviso = document.getElementById('aviso');
 
   const est = {
-    usuarioId: pref('usuario'),
+    // Link fixo de cada pessoa: a página define window.USUARIO_FIXO e o app já entra como ela.
+    usuarioId: window.USUARIO_FIXO || pref('usuario'),
     data: diaInicial(),
     soMinha: pref('soMinha') === '1',
     rolouParaAgora: false,
@@ -428,6 +429,7 @@
     };
     const atual = id ? agenda.consulta(id) : null;
     const profs = agenda.profissionais().filter((p) => (atual && p.id === atual.profissionalId) || R.podeMarcarPara(u, p));
+    if (eu) profs.sort((x, y) => (y.id === eu.id) - (x.id === eu.id)); // "Comigo" primeiro
 
     let profId = atual ? atual.profissionalId : null;
     if (!profId && u.profissionalId) profId = u.profissionalId;
@@ -807,7 +809,7 @@
     const u = usuario();
     abrirPainel(u.nome, `
       <div class="acoes" style="flex-direction:column;align-items:stretch">
-        <button class="btn" data-acao="sair">Trocar usuário</button>
+        ${window.USUARIO_FIXO ? '' : '<button class="btn" data-acao="sair">Trocar usuário</button>'}
       </div>
       <div class="pagamento">
         <span class="rotulo-campo">Sobre este protótipo</span>
@@ -867,6 +869,7 @@
           est.usuarioId = alvo.dataset.id; salvarPref('usuario', est.usuarioId);
           est.rolouParaAgora = false; renderAgenda(); break;
         case 'sair':
+          if (window.USUARIO_FIXO) break;
           est.usuarioId = null; salvarPref('usuario', ''); fecharPainel(); renderEntrada(); break;
         case 'ir-dia': irPara(alvo.dataset.data); break;
         case 'hoje': est.rolouParaAgora = false; irPara(hojeStr()); break;
