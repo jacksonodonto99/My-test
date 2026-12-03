@@ -7,6 +7,6 @@
  * Com url vazia, o app roda como protótipo (dados só neste navegador).
  */
 window.CONFIG_NUVEM = {
-  url: '',
+  url: 'https://lvknuovoxlftokvxetmt.supabase.co',
   chave: 'sb_publishable_sDKHV5dyl9411CUUzXwbdQ_kMyv5x8a',
 };
