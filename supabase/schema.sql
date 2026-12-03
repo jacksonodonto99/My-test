@@ -254,6 +254,14 @@ create policy equipe_incluir on profissional for insert to authenticated with ch
 create policy equipe_alterar on profissional for update to authenticated
   using (eh_recepcao() and tipo = 'AVULSO') with check (eh_recepcao() and tipo = 'AVULSO');
 
+-- permissões de acesso às tabelas (quem pode o quê de verdade é decidido pelas regras acima)
+-- projetos novos do Supabase não liberam as tabelas sozinhos; sem isto dá "permission denied"
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+revoke all on all tables in schema public from anon;
+
 -- ---------- 5. ao vivo ----------
 -- cada mudança nessas tabelas é enviada na hora para todos os aparelhos abertos
 do $$
