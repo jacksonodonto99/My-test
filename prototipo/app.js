@@ -226,7 +226,9 @@
     const consultas = agenda.consultasDoDia(est.data);
     const horas = R.horarios();
     const agora = { data: hojeStr(), min: agoraMin() };
-    let html = horas.map((m, i) => `<div class="hora" style="grid-row:${i + 1}">${m % 60 ? '' : R.hhmm(m)}</div>`).join('');
+    let html = horas.map((m, i) => `<div class="hora${m % 60 ? ' meia' : ''}" style="grid-row:${i + 1}">${m % 60 ? ':30' : R.hhmm(m)}</div>`).join('');
+    // Cada sala é uma "pista" própria, para as colunas não se misturarem.
+    html += salas.map((s, c) => `<div class="pista" style="grid-column:${c + 2};grid-row:1 / span ${horas.length}" aria-hidden="true"></div>`).join('');
 
     salas.forEach((s, c) => {
       const ocupado = new Array(horas.length).fill(false);
@@ -249,7 +251,7 @@
       }
       horas.forEach((m, i) => {
         if (!ocupado[i]) {
-          html += `<button class="vazio" style="grid-row:${i + 1};grid-column:${c + 2}" data-acao="nova" data-sala="${s.id}" data-min="${m}" aria-label="Marcar na ${esc(s.nome)} às ${R.hhmm(m)}">+</button>`;
+          html += `<button class="vazio" style="grid-row:${i + 1};grid-column:${c + 2}" data-acao="nova" data-sala="${s.id}" data-min="${m}" aria-label="Marcar na ${esc(s.nome)} às ${R.hhmm(m)}"><span>+ ${R.hhmm(m)}</span></button>`;
         }
       });
     });
@@ -384,7 +386,7 @@
 
     const c = atual || {
       paciente: '', profissionalId: profId, salaId: salaId || (profId && prof(profId).salaPreferencialId) || 's1',
-      data: est.data, inicio: inicio || R.ABRE, fim: (inicio || R.ABRE) + 60, procedimento: '',
+      data: est.data, inicio: inicio || R.ABRE, fim: Math.min((inicio || R.ABRE) + 60, R.FECHA), procedimento: '',
     };
     const pg = atual ? agenda.pagamento(u, atual.id) : [];
     const duracoes = [];
@@ -817,8 +819,13 @@
         case 'ir-dia': irPara(alvo.dataset.data); break;
         case 'hoje': est.rolouParaAgora = false; irPara(hojeStr()); break;
         case 'filtro': est.soMinha = alvo.dataset.v === '1'; salvarPref('soMinha', est.soMinha ? '1' : '0'); renderAgenda(); break;
-        case 'nova':
-          abrirFormConsulta({ salaId: alvo.dataset.sala, inicio: alvo.dataset.min ? Number(alvo.dataset.min) : null }); break;
+        case 'nova': {
+          const abrir = () => abrirFormConsulta({ salaId: alvo.dataset.sala, inicio: alvo.dataset.min ? Number(alvo.dataset.min) : null });
+          // Espaço vazio: acende com "+ 09:30" por um instante e já abre a marcação com sala e horário preenchidos.
+          if (alvo.classList.contains('vazio') && !movimentoReduzido()) { alvo.classList.add('tocado'); setTimeout(abrir, 170); }
+          else abrir();
+          break;
+        }
         case 'ver': abrirDetalhe(alvo.dataset.id); break;
         case 'editar': abrirFormConsulta({ id: alvo.dataset.id }); break;
         case 'desmarcar': abrirDetalhe(alvo.dataset.id, true); break;
