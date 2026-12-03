@@ -4,9 +4,18 @@
 1. Em supabase.com, **New project**. Nome: `agenda-clinica`. Região: **South America (São Paulo)**. Anote a senha do banco num lugar seguro.
 2. Espere uns 2 minutos até o projeto ficar pronto.
 3. **SQL Editor** → **New query** → cole o arquivo `supabase/schema.sql` inteiro → **Run**. Deve aparecer "Success".
-   Ele cria as tabelas, as regras e os 5 logins.
-4. **Authentication** → **Sign In / Providers** → **Email**: desligue **Allow new users to sign up** e salve (ninguém de fora cria conta).
-5. **Project Settings** → **API**: copie a **Project URL** e a chave **anon public**. NUNCA use a `service_role`.
+   Ele cria as tabelas e as regras.
+4. **Authentication** → **Users** → **Add user** → **Create new user**, 5 vezes, marcando **Auto Confirm User**:
+
+   | E-mail (interno, ninguém digita) | Senha |
+   |---|---|
+   | u-recepcao@agenda-clinica.app | recepcao123 |
+   | u-gleuberson@agenda-clinica.app | gleuberson123 |
+   | u-laiane@agenda-clinica.app | laiane123 |
+   | u-jackson@agenda-clinica.app | jackson123 |
+   | u-laura@agenda-clinica.app | laura123 |
+5. **Authentication** → **Sign In / Providers** → **Email**: desligue **Allow new users to sign up** e salve (ninguém de fora cria conta).
+6. **Project Settings** → **API**: copie a **Project URL** e a chave **anon public**. NUNCA use a `service_role`.
 
 Login: ninguém usa e-mail. Cada pessoa toca no próprio nome e digita a senha; depois o aparelho fica conectado.
 
@@ -18,7 +27,7 @@ Login: ninguém usa e-mail. Cada pessoa toca no próprio nome e digita a senha; 
 | Dr. Jackson | jackson123 |
 | Dra. Laura | laura123 |
 
-Para trocar alguma senha: mude na seção 7 do `schema.sql` antes de rodar (rodar de novo apaga as consultas).
+Para trocar uma senha: Authentication → Users → clique na pessoa → apague e crie de novo com a senha nova.
 
 ## 2. O app conhece o banco
 Coloque a URL e a chave anon em `prototipo/config.js` (ou me passe que eu coloco) e salve no GitHub.

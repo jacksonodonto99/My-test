@@ -7,7 +7,7 @@
 --
 -- Login: cada pessoa toca no próprio nome e digita a senha. Ninguém usa e-mail:
 -- por baixo, o app usa um e-mail interno fixo (u-jackson@agenda-clinica.app etc.).
--- Este arquivo já cria os 5 logins com as senhas da seção 7.
+-- Os 5 logins são criados no painel: Authentication > Users > Add user (ver seção 7).
 --
 -- As regras da agenda ficam AQUI, no servidor, e não só na tela:
 --   * uma sala nunca tem duas consultas ao mesmo tempo   (exclusion constraint)
@@ -18,7 +18,6 @@
 --   * duas pessoas editando a mesma consulta: só a primeira grava (versão)
 -- =====================================================================
 
-drop trigger if exists antes_criar_login on auth.users;
 drop table if exists config cascade;
 drop table if exists historico, pagamento, bloqueio, consulta, usuario, profissional, sala cascade;
 drop function if exists eu_id, eu_papel, eu_prof, eh_recepcao, antes_criar_login, consulta_antes_gravar, consulta_historico, bloqueio_antes_gravar cascade;
@@ -277,8 +276,17 @@ insert into profissional (id, nome, curto, tipo, sala_preferencial_id, cor) valu
   ('p-laura',      'Dra. Laura',     'Laura',      'FIXO', 's3', '#f97316');
 
 -- ---------- 7. logins ----------
--- Senha de cada um = nome em minúsculo, sem acento, + 123 (ex.: jackson123). Pode trocar aqui antes de rodar.
--- Depois de entrar uma vez, o aparelho fica conectado.
+-- Depois de rodar este arquivo, crie os 5 logins no painel do Supabase:
+--   Authentication > Users > Add user > Create new user, marcando "Auto Confirm User".
+--
+--   E-mail (interno, ninguém digita)     Senha
+--   u-recepcao@agenda-clinica.app        recepcao123
+--   u-gleuberson@agenda-clinica.app      gleuberson123
+--   u-laiane@agenda-clinica.app          laiane123
+--   u-jackson@agenda-clinica.app         jackson123
+--   u-laura@agenda-clinica.app           laura123
+--
+-- No app, cada pessoa só toca no nome e digita a senha. Depois o aparelho fica conectado.
 
 insert into usuario (id, nome, email, papel, profissional_id) values
   ('u-recepcao',   'Recepção',       'u-recepcao@agenda-clinica.app',   'RECEPCAO', null),
@@ -286,31 +294,3 @@ insert into usuario (id, nome, email, papel, profissional_id) values
   ('u-laiane',     'Dra. Laiane',    'u-laiane@agenda-clinica.app',     'DENTISTA', 'p-laiane'),
   ('u-jackson',    'Dr. Jackson',    'u-jackson@agenda-clinica.app',    'DENTISTA', 'p-jackson'),
   ('u-laura',      'Dra. Laura',     'u-laura@agenda-clinica.app',      'DENTISTA', 'p-laura');
-
--- cria (ou recria) os logins no Supabase Auth
-delete from auth.users where email like '%@agenda-clinica.app';
-
-with senhas (email, senha) as (values
-  ('u-recepcao@agenda-clinica.app',   'recepcao123'),
-  ('u-gleuberson@agenda-clinica.app', 'gleuberson123'),
-  ('u-laiane@agenda-clinica.app',     'laiane123'),
-  ('u-jackson@agenda-clinica.app',    'jackson123'),
-  ('u-laura@agenda-clinica.app',      'laura123')
-), novos as (
-  insert into auth.users (
-    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-    confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
-    phone_change, phone_change_token, reauthentication_token
-  )
-  select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', email,
-         extensions.crypt(senha, extensions.gen_salt('bf')), now(),
-         '{"provider":"email","providers":["email"]}', '{}', now(), now(),
-         '', '', '', '', '', '', '', ''
-  from senhas
-  returning id, email
-)
-insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
-select gen_random_uuid(), id, id::text, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
-       'email', now(), now(), now()
-from novos;
