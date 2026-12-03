@@ -139,9 +139,8 @@
     const doDia = agenda.consultasDoDia(est.data);
     const exibidos = doDia.map((c) => R.statusExibido(c, agora));
     const conta = (s) => exibidos.filter((x) => x === s).length;
-    const preferencias = (s) => agenda.profissionais()
-      .filter((p) => p.tipo === 'FIXO' && p.salaPreferencialId === s.id).map((p) => p.curto).join(' · ') || 'Rotativa';
-    const semana = Array.from({ length: 7 }, (_, i) => R.somarDias(inicioDaSemana(est.data), i));
+    // Faixa de dias que rola para os lados: 6 semanas para trás e 12 para frente.
+    const semana = Array.from({ length: 18 * 7 }, (_, i) => R.somarDias(inicioDaSemana(est.data), i - 6 * 7));
 
     app.innerHTML = `
       <header class="topo gutter">
@@ -167,14 +166,14 @@
           ${conta('CHEGOU') ? `<span class="chip"><i style="background:#ffd27a"></i>${conta('CHEGOU')} aguardando</span>` : ''}
           ${conta('ATRASADO') ? `<span class="chip alerta"><i></i>${conta('ATRASADO')} ${conta('ATRASADO') === 1 ? 'atrasado' : 'atrasados'}</span>` : ''}
         </div>
-        <div class="semana" role="group" aria-label="Dias da semana">
+        <div class="semana" id="semana" role="group" aria-label="Dias (deslize para ver outras semanas)">
           ${semana.map((d) => {
             const n = R.diaAberto(d) ? agenda.consultasDoDia(d).length : 0;
             const pontos = !n ? 0 : n < 6 ? 1 : n < 11 ? 2 : 3;
             const dn = Number(d.slice(8));
             return `<button class="dia${d === hoje ? ' hoje' : ''}${R.diaAberto(d) ? '' : ' fechado'}" data-acao="ir-dia" data-data="${d}" aria-pressed="${d === est.data}"
                 aria-label="${DIAS[R.diaDaSemana(d)]}, ${dn}${R.diaAberto(d) ? `, ${n} consultas` : ', fechado'}">
-              <small>${DIA_CURTO[R.diaDaSemana(d)]}</small><b>${dn}</b><span class="pontos">${'<i></i>'.repeat(pontos)}</span></button>`;
+              <small>${dn === 1 ? MESES[Number(d.slice(5, 7)) - 1].slice(0, 3) : DIA_CURTO[R.diaDaSemana(d)]}</small><b>${dn}</b><span class="pontos">${'<i></i>'.repeat(pontos)}</span></button>`;
           }).join('')}
         </div>
       </header>
@@ -197,12 +196,18 @@
         <div class="grade-area" id="grade-area">
           ${aberto ? `<div class="cab-salas" aria-hidden="true">
             <div></div>
-            ${salas.map((s) => `<div>${esc(s.nome)}<small>${esc(preferencias(s))}</small></div>`).join('')}
+            ${salas.map((s) => `<div>${esc(s.nome)}</div>`).join('')}
           </div>${grade(u, salas, ehHoje)}` : '<div class="fechado-msg"><strong>Domingo</strong><span>A clínica não abre aos domingos.</span></div>'}
         </div>
       </main>
       ${aberto ? `<button class="fab" data-acao="nova" aria-label="Marcar consulta">${ICONE.mais}</button>` : ''}`;
 
+    // A faixa de dias abre na semana do dia escolhido (sem animação, para não "pular").
+    const faixa = document.getElementById('semana');
+    if (faixa) {
+      const seg = faixa.querySelector(`[data-data="${inicioDaSemana(est.data)}"]`);
+      if (seg) faixa.scrollLeft = seg.offsetLeft - faixa.offsetLeft;
+    }
     if (est.destacar) {
       const novo = app.querySelector(`.cartao[data-id="${est.destacar}"]`);
       est.destacar = null;

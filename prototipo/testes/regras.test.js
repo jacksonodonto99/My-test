@@ -23,10 +23,11 @@ const laiane = { id: 'u-laiane', papel: 'DENTISTA', profissionalId: 'p-laiane' }
 
 test('horário de funcionamento', () => {
   assert.equal(R.validarHorario({ data: DIA, inicio: 480, fim: 510 }), null);
-  assert.equal(R.validarHorario({ data: '2026-11-21', inicio: 1140, fim: 1200 }), null); // sábado até 20h
+  assert.equal(R.validarHorario({ data: '2026-11-21', inicio: 1200, fim: 1260 }), null); // sábado até 21h
+  assert.ok(R.validarHorario({ data: '2026-11-21', inicio: 1230, fim: 1290 })); // passa das 21h
   assert.match(R.validarHorario({ data: '2026-11-15', inicio: 480, fim: 510 }), /domingo/);
   assert.match(R.validarHorario({ data: DIA, inicio: 450, fim: 510 }), /Fora/);
-  assert.match(R.validarHorario({ data: DIA, inicio: 1170, fim: 1230 }), /Fora/);
+  assert.match(R.validarHorario({ data: DIA, inicio: 1230, fim: 1290 }), /Fora/);
   assert.match(R.validarHorario({ data: DIA, inicio: 495, fim: 540 }), /30 em 30/);
 });
 

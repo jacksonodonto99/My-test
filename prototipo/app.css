@@ -49,6 +49,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; } /* nunca deixa a tela andar para os lados */
 html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--fundo); color: var(--tinta); font-family: var(--fonte);
@@ -134,7 +135,13 @@ button { cursor: pointer; }
 .chip i { width: 7px; height: 7px; border-radius: 50%; background: #63e39b; }
 .chip.alerta i { background: #ff8a8e; }
 
-.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.semana {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 7); gap: 4px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  touch-action: pan-x; -webkit-overflow-scrolling: touch;
+}
+.semana::-webkit-scrollbar { display: none; }
+.semana .dia:nth-child(7n + 1) { scroll-snap-align: start; } /* encaixa sempre numa segunda-feira */
 .dia {
   display: grid; justify-items: center; gap: 2px; padding: 7px 0 8px; border-radius: 18px; border: 0;
   background: transparent; color: inherit; min-height: 62px; transition: background .2s, color .2s, transform .12s;
@@ -172,7 +179,6 @@ button { cursor: pointer; }
   padding-top: 12px; padding-bottom: 8px; margin-top: 4px;
 }
 .cab-salas div { text-align: center; font-weight: 650; font-size: .9rem; letter-spacing: -.01em; }
-.cab-salas small { display: block; font-weight: 450; color: var(--tinta-suave); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; }
 
 /* ---------- grade ---------- */
 .grade-area { touch-action: pan-y; }
