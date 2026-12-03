@@ -236,7 +236,14 @@
       async entrar(usuarioId, senha) {
         if (!usuarioId) throw new ErroAgenda('Escolhe quem é você.');
         const { error } = await sb.auth.signInWithPassword({ email: emailInterno(usuarioId), password: senha || '' });
-        if (error) throw new ErroAgenda(/invalid/i.test(error.message) ? 'Senha errada. Tenta de novo.' : 'Não deu pra entrar agora. Confere a internet e tenta de novo.');
+        if (error) {
+          const m = error.message || '';
+          if (/invalid login credentials/i.test(m)) throw new ErroAgenda('Senha errada. Tenta de novo.');
+          if (/not confirmed/i.test(m)) throw new ErroAgenda('Esse login ainda não foi confirmado no Supabase (falta marcar "Auto Confirm User").');
+          if (/api ?key|jwt|unauthori[sz]ed/i.test(m)) throw new ErroAgenda('A chave do app no config.js não foi aceita pelo Supabase.');
+          if (/fetch|network|failed/i.test(m)) throw new ErroAgenda('Não deu pra entrar agora. Confere a internet e tenta de novo.');
+          throw new ErroAgenda('Não deu pra entrar: ' + m);
+        }
       },
       /** Primeiro acesso: escolhe o nome, digita o código da clínica e cria a senha. O servidor confere o código. */
       async criarConta(usuarioId, codigo, senha) {
