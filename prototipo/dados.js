@@ -9,7 +9,7 @@
   'use strict';
 
   const R = typeof module !== 'undefined' && module.exports ? require('./regras.js') : raiz.Regras;
-  const CHAVE = 'agenda-odonto-v4'; // v4: agenda começa vazia
+  const CHAVE = 'agenda-odonto-v5'; // v4: agenda começa vazia
 
   class ErroAgenda extends Error {
     constructor(mensagem, detalhes) {
@@ -45,7 +45,7 @@
     return [
       { id: 'u-recepcao', nome: 'Recepção', papel: 'RECEPCAO', profissionalId: null },
       { id: 'u-gleuberson', nome: 'Dr. Gleuberson', papel: 'DENTISTA', profissionalId: 'p-gleuberson' },
-      { id: 'u-laiane', nome: 'Dra. Laiane', papel: 'DENTISTA', profissionalId: 'p-laiane' },
+      { id: 'u-layane', nome: 'Dra. Layane', papel: 'DENTISTA', profissionalId: 'p-layane' },
       { id: 'u-jackson', nome: 'Dr. Jackson', papel: 'DENTISTA', profissionalId: 'p-jackson' },
       { id: 'u-laura', nome: 'Dra. Laura', papel: 'DENTISTA', profissionalId: 'p-laura' },
     ];
@@ -61,7 +61,7 @@
     ];
     const profissionais = [
       { id: 'p-gleuberson', nome: 'Dr. Gleuberson', curto: 'Gleuberson', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#16a34a', ativo: true },
-      { id: 'p-laiane', nome: 'Dra. Laiane', curto: 'Laiane', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#e0297a', ativo: true },
+      { id: 'p-layane', nome: 'Dra. Layane', curto: 'Layane', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#e0297a', ativo: true },
       { id: 'p-jackson', nome: 'Dr. Jackson', curto: 'Jackson', tipo: 'FIXO', salaPreferencialId: 's3', cor: '#2563eb', ativo: true },
       { id: 'p-laura', nome: 'Dra. Laura', curto: 'Laura', tipo: 'FIXO', salaPreferencialId: 's3', cor: '#f97316', ativo: true },
       { id: 'p-marcos', nome: 'Dr. Marcos (avulso)', curto: 'Marcos', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#b45309', ativo: true },
@@ -74,7 +74,7 @@
     const usuarios = [
       { id: 'u-recepcao', nome: 'Recepção', papel: 'RECEPCAO', profissionalId: null },
       { id: 'u-gleuberson', nome: 'Dr. Gleuberson', papel: 'DENTISTA', profissionalId: 'p-gleuberson' },
-      { id: 'u-laiane', nome: 'Dra. Laiane', papel: 'DENTISTA', profissionalId: 'p-laiane' },
+      { id: 'u-layane', nome: 'Dra. Layane', papel: 'DENTISTA', profissionalId: 'p-layane' },
       { id: 'u-jackson', nome: 'Dr. Jackson', papel: 'DENTISTA', profissionalId: 'p-jackson' },
       { id: 'u-laura', nome: 'Dra. Laura', papel: 'DENTISTA', profissionalId: 'p-laura' },
     ];
@@ -86,7 +86,7 @@
       [dia, 's1', 'p-gleuberson', 'Carlos', '08:00', '09:00', 'Avaliação', 'u-recepcao', [{ forma: 'PIX', valor: 150 }]],
       [dia, 's3', 'p-jackson', 'Fernanda', '08:30', '10:00', 'Canal 36 (2ª sessão)', 'u-jackson', [{ forma: 'PIX', valor: 500 }, { forma: 'CREDITO', valor: 1000, parcelas: 10 }]],
       [dia, 's2', 'p-laura', 'Roberto', '09:00', '10:00', 'Limpeza', 'u-laura', [{ forma: 'DINHEIRO', valor: 200 }]],
-      [dia, 's1', 'p-laiane', 'Juliana', '10:00', '11:00', 'Clareamento: moldagem', 'u-recepcao', null],
+      [dia, 's1', 'p-layane', 'Juliana', '10:00', '11:00', 'Clareamento: moldagem', 'u-recepcao', null],
       [dia, 's3', 'p-laura', 'Pedro', '10:30', '11:30', 'Restauração 26', 'u-recepcao', [{ forma: 'DEBITO', valor: 280 }]],
       [dia, 's2', 'p-marcos', 'Sônia', '11:00', '12:00', 'Extração 38', 'u-recepcao', null],
       [dia, 's1', 'p-gleuberson', 'Lucas', '14:00', '15:00', 'Manutenção ortodôntica', 'u-gleuberson', null],
@@ -97,7 +97,7 @@
       [dia, 's3', 'p-laura', 'Beatriz', '16:30', '18:00', 'Canal 46', 'u-laura', null],
       [dia, 's3', 'p-jackson', 'Thiago', '18:00', '19:00', 'Restauração 15', 'u-jackson', null],
       [amanha, 's3', 'p-jackson', 'Marcelo', '09:00', '10:00', 'Avaliação', 'u-recepcao', null],
-      [amanha, 's1', 'p-laiane', 'Camila', '09:00', '10:30', 'Clareamento: entrega', 'u-laiane', null],
+      [amanha, 's1', 'p-layane', 'Camila', '09:00', '10:30', 'Clareamento: entrega', 'u-layane', null],
       [amanha, 's2', 'p-marcos', 'Jorge', '15:00', '16:00', 'Extração 48', 'u-recepcao', null],
     ];
 
@@ -123,7 +123,7 @@
     }
 
     const bloqueios = [
-      { id: 'b1', profissionalId: 'p-laiane', data: dia, inicio: h('14:00'), fim: h('18:00'), motivo: 'Curso', criadoPor: 'u-laiane' },
+      { id: 'b1', profissionalId: 'p-layane', data: dia, inicio: h('14:00'), fim: h('18:00'), motivo: 'Curso', criadoPor: 'u-layane' },
     ];
 
     return { versaoEsquema: 1, salas, profissionais, usuarios, consultas, pagamentos, bloqueios, historico, seq: 100 };

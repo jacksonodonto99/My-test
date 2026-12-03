@@ -27,7 +27,7 @@ lado a lado. Nada de setas.
  │ 16:30 │ ▼ (continua) │ Pedro        │ Ana          │
  │       │              │ Dra. Laura   │ Dr. Jackson  │
  │ 17:00 │ (livre)      │ ▼            │ ● em atend.  │
- │ 17:30 │ ░ Dra. Laiane│ (livre)      │ (livre)      │
+ │ 17:30 │ ░ Dra. Layane│ (livre)      │ (livre)      │
  │       │ ░ bloqueado  │              │              │
  └───────┴──────────────┴──────────────┴──────────────┘
 ```
@@ -57,7 +57,7 @@ Todas odontológicas e equivalentes.
 
 | Sala | Uso preferencial |
 |---|---|
-| Sala 1 | Dr. Gleuberson e Dra. Laiane |
+| Sala 1 | Dr. Gleuberson e Dra. Layane |
 | Sala 2 | Rotativa: avulsos e quando as outras estão ocupadas |
 | Sala 3 | Dr. Jackson e Dra. Laura |
 
@@ -72,7 +72,7 @@ sistema sugere outra sala livre.
 | Quem | Login? | Observação |
 |---|---|---|
 | Recepção | ✅ | Marca para todos, inclusive avulsos |
-| Dr. Jackson, Dra. Laura, Dr. Gleuberson, Dra. Laiane | ✅ (cada um o seu) | |
+| Dr. Jackson, Dra. Laura, Dr. Gleuberson, Dra. Layane | ✅ (cada um o seu) | |
 | Avulsos | ❌ | São só um nome na lista; a recepção marca por eles |
 | Auxiliares | ❌ | Não usam o sistema |
 
@@ -151,7 +151,7 @@ Ao olhar a folha, qualquer um vê na hora:
 - O dentista (ou a recepção) bloqueia um período: **curso, folga, ausência**.
 - O bloqueio é **do profissional**, não da sala. Nesse período o sistema não deixa marcar
   para ele.
-- Na folha, aparece como uma faixa "Dra. Laiane: bloqueado".
+- Na folha, aparece como uma faixa "Dra. Layane: bloqueado".
 
 ## 10. Regras que o sistema garante
 
@@ -196,7 +196,7 @@ Referências e provador em `docs/curadoria/`.
 - **Tipografia:** Geist (textos e números) + Geist Mono (horários).
 - **Destaque:** Uva (`#5b47e0`). Verde, âmbar e vermelho ficam só para estados.
 - **Topo:** bloco colorido com o número do dia em destaque, resumo do dia e faixa da semana com pontos de ocupação.
-- **Profissionais:** cores vivas fixas (Gleuberson verde, Laiane pink, Jackson azul, Laura laranja; avulsos caramelo e ciano), com faixa sólida na lateral do cartão.
+- **Profissionais:** cores vivas fixas (Gleuberson verde, Layane pink, Jackson azul, Laura laranja; avulsos caramelo e ciano), com faixa sólida na lateral do cartão.
 - **Salas e horários:** nome da sala em pílula Uva, cada sala numa pista própria, horas cheias em Uva e meias-horas tracejadas.
 - **Só modo claro:** o modo escuro foi desativado.
 - **Detalhe:** folha que sobe, com horário em pílula, início · duração · fim, e fecha arrastando ou com o voltar do Android.

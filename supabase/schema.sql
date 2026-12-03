@@ -271,7 +271,7 @@ insert into sala (id, nome, ordem) values
 
 insert into profissional (id, nome, curto, tipo, sala_preferencial_id, cor) values
   ('p-gleuberson', 'Dr. Gleuberson', 'Gleuberson', 'FIXO', 's1', '#16a34a'),
-  ('p-laiane',     'Dra. Laiane',    'Laiane',     'FIXO', 's1', '#e0297a'),
+  ('p-layane',     'Dra. Layane',    'Layane',     'FIXO', 's1', '#e0297a'),
   ('p-jackson',    'Dr. Jackson',    'Jackson',    'FIXO', 's3', '#2563eb'),
   ('p-laura',      'Dra. Laura',     'Laura',      'FIXO', 's3', '#f97316');
 
@@ -282,7 +282,7 @@ insert into profissional (id, nome, curto, tipo, sala_preferencial_id, cor) valu
 --   E-mail (interno, ninguém digita)     Senha
 --   u-recepcao@agenda-clinica.app        recepcao123
 --   u-gleuberson@agenda-clinica.app      gleuberson123
---   u-laiane@agenda-clinica.app          laiane123
+--   u-layane@agenda-clinica.app          layane123
 --   u-jackson@agenda-clinica.app         jackson123
 --   u-laura@agenda-clinica.app           laura123
 --
@@ -291,6 +291,6 @@ insert into profissional (id, nome, curto, tipo, sala_preferencial_id, cor) valu
 insert into usuario (id, nome, email, papel, profissional_id) values
   ('u-recepcao',   'Recepção',       'u-recepcao@agenda-clinica.app',   'RECEPCAO', null),
   ('u-gleuberson', 'Dr. Gleuberson', 'u-gleuberson@agenda-clinica.app', 'DENTISTA', 'p-gleuberson'),
-  ('u-laiane',     'Dra. Laiane',    'u-laiane@agenda-clinica.app',     'DENTISTA', 'p-laiane'),
+  ('u-layane',     'Dra. Layane',    'u-layane@agenda-clinica.app',     'DENTISTA', 'p-layane'),
   ('u-jackson',    'Dr. Jackson',    'u-jackson@agenda-clinica.app',    'DENTISTA', 'p-jackson'),
   ('u-laura',      'Dra. Laura',     'u-laura@agenda-clinica.app',      'DENTISTA', 'p-laura');

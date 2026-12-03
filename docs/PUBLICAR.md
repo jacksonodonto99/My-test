@@ -11,7 +11,7 @@
    |---|---|
    | u-recepcao@agenda-clinica.app | recepcao123 |
    | u-gleuberson@agenda-clinica.app | gleuberson123 |
-   | u-laiane@agenda-clinica.app | laiane123 |
+   | u-layane@agenda-clinica.app | layane123 |
    | u-jackson@agenda-clinica.app | jackson123 |
    | u-laura@agenda-clinica.app | laura123 |
 5. **Authentication** → **Sign In / Providers** → **Email**: desligue **Allow new users to sign up** e salve (ninguém de fora cria conta).
@@ -23,7 +23,7 @@ Login: ninguém usa e-mail. Cada pessoa toca no próprio nome e digita a senha; 
 |---|---|
 | Recepção | recepcao123 |
 | Dr. Gleuberson | gleuberson123 |
-| Dra. Laiane | laiane123 |
+| Dra. Layane | layane123 |
 | Dr. Jackson | jackson123 |
 | Dra. Laura | laura123 |
 

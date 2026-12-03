@@ -19,7 +19,7 @@ const DIA = '2026-11-16';
 const recepcao = { id: 'u-recepcao', papel: 'RECEPCAO', profissionalId: null };
 const jackson = { id: 'u-jackson', papel: 'DENTISTA', profissionalId: 'p-jackson' };
 const laura = { id: 'u-laura', papel: 'DENTISTA', profissionalId: 'p-laura' };
-const laiane = { id: 'u-laiane', papel: 'DENTISTA', profissionalId: 'p-laiane' };
+const layane = { id: 'u-layane', papel: 'DENTISTA', profissionalId: 'p-layane' };
 
 test('horário de funcionamento', () => {
   assert.equal(R.validarHorario({ data: DIA, inicio: 480, fim: 510 }), null);
@@ -80,7 +80,7 @@ test('não deixa marcar sala ocupada e diz quem marcou', () => {
 test('não deixa marcar profissional em duas salas nem durante bloqueio', () => {
   const a = agenda();
   assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-jackson', salaId: 's2', data: DIA, inicio: 14 * 60, fim: 15 * 60 }), /não dá/);
-  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-laiane', salaId: 's2', data: DIA, inicio: 15 * 60, fim: 16 * 60 }), /não dá/);
+  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-layane', salaId: 's2', data: DIA, inicio: 15 * 60, fim: 16 * 60 }), /não dá/);
 });
 
 test('dentista só marca para si mesmo; recepção marca para qualquer um', () => {
@@ -128,7 +128,7 @@ test('bloqueio: só o próprio dentista ou recepção, e não sobre paciente mar
   const a = agenda();
   assert.throws(() => a.criarBloqueio(jackson, { profissionalId: 'p-laura', data: DIA, inicio: 480, fim: 540, motivo: 'Folga' }), /própria/);
   assert.throws(() => a.criarBloqueio(jackson, { profissionalId: 'p-jackson', data: DIA, inicio: 840, fim: 900, motivo: 'Curso' }), /paciente marcado/);
-  assert.ok(a.criarBloqueio(laiane, { profissionalId: 'p-laiane', data: DIA, inicio: 480, fim: 540, motivo: 'Folga' }).id);
+  assert.ok(a.criarBloqueio(layane, { profissionalId: 'p-layane', data: DIA, inicio: 480, fim: 540, motivo: 'Folga' }).id);
 });
 
 test('status atrasado é calculado', () => {

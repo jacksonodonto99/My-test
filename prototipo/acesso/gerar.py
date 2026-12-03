@@ -10,7 +10,7 @@ modelo = (base / 'index.html').read_text()
 pessoas = {
     'recepcao': ('u-recepcao', 'Agenda da Recepção'),
     'gleuberson': ('u-gleuberson', 'Agenda Dr. Gleuberson'),
-    'laiane': ('u-laiane', 'Agenda Dra. Laiane'),
+    'layane': ('u-layane', 'Agenda Dra. Layane'),
     'jackson': ('u-jackson', 'Agenda Dr. Jackson'),
     'laura': ('u-laura', 'Agenda Dra. Laura'),
 }

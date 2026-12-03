@@ -22,7 +22,7 @@
   const EQUIPE = [
     { id: 'u-recepcao', nome: 'Recepção' },
     { id: 'u-gleuberson', nome: 'Dr. Gleuberson' },
-    { id: 'u-laiane', nome: 'Dra. Laiane' },
+    { id: 'u-layane', nome: 'Dra. Layane' },
     { id: 'u-jackson', nome: 'Dr. Jackson' },
     { id: 'u-laura', nome: 'Dra. Laura' },
   ];
