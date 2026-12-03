@@ -215,6 +215,13 @@
         novo.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 340, easing: ENTRA });
       }
     }
+    // Dinamismo: ao trocar de dia, os cartões entram em cascata (só transform/opacity, leve no Android).
+    if (est.cascata && !movimentoReduzido()) {
+      app.querySelectorAll('.grade .cartao').forEach((el, i) => el.animate(
+        [{ opacity: 0, transform: 'translateY(10px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+        { duration: 300, delay: Math.min(i, 14) * 22, easing: ENTRA, fill: 'backwards' }));
+    }
+    est.cascata = false;
     if (ehHoje && aberto && !est.rolouParaAgora) {
       est.rolouParaAgora = true;
       const linha = app.querySelector('.agora');
@@ -271,6 +278,7 @@
     const num = document.getElementById('numero-dia');
     const aplicar = () => {
       est.data = novaData;
+      est.cascata = true;
       renderAgenda();
       if (movimentoReduzido()) return;
       const a2 = document.getElementById('grade-area'), n2 = document.getElementById('numero-dia');
@@ -350,19 +358,37 @@
   let gesto = null, ignorarClique = false;
   document.addEventListener('pointerdown', (e) => {
     if (!painel.hidden || !e.target.closest('#grade-area') || e.pointerType === 'mouse') { gesto = null; return; }
-    gesto = { x: e.clientX, y: e.clientY };
+    gesto = { x: e.clientX, y: e.clientY, area: document.getElementById('grade-area'), seguindo: false };
   });
+  // A grade acompanha o dedo enquanto se arrasta para o lado.
+  document.addEventListener('pointermove', (e) => {
+    if (!gesto || !gesto.area) return;
+    const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
+    if (!gesto.seguindo && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.6) gesto.seguindo = true;
+    if (gesto.seguindo && !movimentoReduzido()) {
+      gesto.area.style.transform = `translateX(${dx * 0.45}px)`;
+      gesto.area.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, 0.35));
+    }
+  });
+  function soltarGrade(area) {
+    if (!area || !area.style.transform) return;
+    const de = area.style.transform;
+    area.style.transform = ''; area.style.opacity = '';
+    if (area.animate) area.animate([{ transform: de }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.15,.35,1)' });
+  }
   document.addEventListener('pointerup', (e) => {
     if (!gesto) return;
     const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
+    const area = gesto.area;
     gesto = null;
+    if (!(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6)) soltarGrade(area);
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) {
       ignorarClique = true;
       setTimeout(() => { ignorarClique = false; }, 350);
       irPara(diaVizinho(dx < 0 ? 1 : -1));
     }
   });
-  document.addEventListener('pointercancel', () => { gesto = null; });
+  document.addEventListener('pointercancel', () => { if (gesto) soltarGrade(gesto.area); gesto = null; });
 
   /* ---------- marcar / editar ---------- */
 

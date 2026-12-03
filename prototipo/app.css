@@ -5,7 +5,7 @@
   --fundo: #f4f5f7;
   --superficie: #ffffff;
   --tinta: #16161d;
-  --tinta-suave: #6b6b7b;
+  --tinta-suave: #3d3d4a; /* escuro o bastante para ler bem */
   --linha-cor: #e5e6eb;
   --linha-meia: #eeeff3;
   --acento: #5b47e0;
@@ -218,8 +218,8 @@ button { cursor: pointer; }
 }
 .cartao:active { transform: scale(.965); }
 .c-pac { font-weight: 650; font-size: .88rem; line-height: 1.15; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; }
-.c-prof { font-size: .74rem; font-weight: 550; color: color-mix(in srgb, var(--cor) 88%, var(--tinta)); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-hora { font-family: var(--fonte-hora); font-size: .66rem; color: var(--tinta-suave); margin-top: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-prof { font-size: .74rem; font-weight: 550; color: color-mix(in srgb, var(--cor) 62%, #000); font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-hora { font-family: var(--fonte-hora); font-size: .68rem; font-weight: 600; color: var(--tinta); margin-top: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .c-alerta { font-size: .66rem; font-weight: 700; color: var(--perigo); margin-top: auto; text-transform: uppercase; letter-spacing: .04em; }
 .c-ponto { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
 .cartao.curto { flex-direction: row; align-items: center; gap: 6px; padding-block: 4px; }
@@ -230,10 +230,15 @@ button { cursor: pointer; }
 .st-EM_ATENDIMENTO .c-ponto { background: var(--ok); animation: pulso 1.8s ease-out infinite; }
 .st-ATRASADO { box-shadow: inset 4px 0 0 var(--cor), inset 0 0 0 1.5px var(--perigo); }
 .st-ATRASADO .c-ponto { background: var(--perigo); }
-.st-FINALIZADO { opacity: .55; }
-.st-FALTOU { opacity: .55; }
-.st-FALTOU .c-pac { text-decoration: line-through; }
-.apagado { opacity: .22; }
+.c-pac { color: #000; }
+/* Nada translúcido: finalizada e faltou mudam o fundo e o selo, o texto continua preto. */
+.st-FINALIZADO, .st-FALTOU { --tom: color-mix(in srgb, var(--cor) 10%, #fff); }
+.st-FINALIZADO .c-ponto { background: var(--ok); width: 14px; height: 14px; top: 6px; right: 6px; }
+.st-FINALIZADO .c-ponto::after { content: "✓"; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; height: 100%; line-height: 1; }
+.st-FALTOU .c-pac { text-decoration: line-through; text-decoration-thickness: 2px; }
+.st-FALTOU .c-ponto { background: #000; }
+.apagado { --tom: #ececf0; box-shadow: inset 4px 0 0 #b9b9c4; }
+.apagado .c-prof { color: #000; }
 @keyframes pulso { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
 
 .agora {
