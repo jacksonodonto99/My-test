@@ -5,10 +5,9 @@
 -- inteiro e clique em "Run". Pode rodar de novo sem problema: ele apaga e
 -- recria tudo do zero (CUIDADO: isso apaga as consultas já gravadas).
 --
--- Antes de rodar, troque o CÓDIGO DA CLÍNICA na seção 7 (é ele que libera o primeiro acesso).
---
--- Login: cada pessoa escolhe o próprio nome e digita a senha. Ninguém usa e-mail:
+-- Login: cada pessoa toca no próprio nome e digita a senha. Ninguém usa e-mail:
 -- por baixo, o app usa um e-mail interno fixo (u-jackson@agenda-clinica.app etc.).
+-- Este arquivo já cria os 5 logins com as senhas da seção 7.
 --
 -- As regras da agenda ficam AQUI, no servidor, e não só na tela:
 --   * uma sala nunca tem duas consultas ao mesmo tempo   (exclusion constraint)
@@ -20,7 +19,8 @@
 -- =====================================================================
 
 drop trigger if exists antes_criar_login on auth.users;
-drop table if exists config, historico, pagamento, bloqueio, consulta, usuario, profissional, sala cascade;
+drop table if exists config cascade;
+drop table if exists historico, pagamento, bloqueio, consulta, usuario, profissional, sala cascade;
 drop function if exists eu_id, eu_papel, eu_prof, eh_recepcao, antes_criar_login, consulta_antes_gravar, consulta_historico, bloqueio_antes_gravar cascade;
 
 create extension if not exists btree_gist;
@@ -53,11 +53,6 @@ create table usuario (
   profissional_id text references profissional (id)
 );
 
--- configurações secretas (ninguém lê pelo app)
-create table config (
-  chave text primary key,
-  valor text not null
-);
 
 create table consulta (
   id              text primary key,
@@ -221,7 +216,6 @@ alter table consulta     enable row level security;
 alter table pagamento    enable row level security;
 alter table bloqueio     enable row level security;
 alter table historico    enable row level security;
-alter table config       enable row level security; -- sem nenhuma regra = ninguém lê nem grava pelo app
 
 -- todo mundo da clínica (logado e cadastrado) vê a agenda inteira
 create policy ver on sala         for select to authenticated using (eu_id() is not null);
@@ -283,12 +277,8 @@ insert into profissional (id, nome, curto, tipo, sala_preferencial_id, cor) valu
   ('p-laura',      'Dra. Laura',     'Laura',      'FIXO', 's3', '#f97316');
 
 -- ---------- 7. logins ----------
--- Primeiro acesso: no app, a pessoa toca em "Primeira vez aqui?", escolhe o nome,
--- digita o CÓDIGO DA CLÍNICA e cria a senha. Sem o código, o servidor recusa.
--- Cada nome só pode ter uma senha. Esqueceu a senha? No Supabase, Authentication > Users,
--- apague o usuário dela (ex.: u-laura@agenda-clinica.app) e ela cria de novo com o código.
-
-insert into config (chave, valor) values ('codigo_clinica', 'TROQUE-ESTE-CODIGO');
+-- Senha de cada um = nome em minúsculo, sem acento, + 123 (ex.: jackson123). Pode trocar aqui antes de rodar.
+-- Depois de entrar uma vez, o aparelho fica conectado.
 
 insert into usuario (id, nome, email, papel, profissional_id) values
   ('u-recepcao',   'Recepção',       'u-recepcao@agenda-clinica.app',   'RECEPCAO', null),
@@ -297,17 +287,30 @@ insert into usuario (id, nome, email, papel, profissional_id) values
   ('u-jackson',    'Dr. Jackson',    'u-jackson@agenda-clinica.app',    'DENTISTA', 'p-jackson'),
   ('u-laura',      'Dra. Laura',     'u-laura@agenda-clinica.app',      'DENTISTA', 'p-laura');
 
--- O servidor só aceita criar login para alguém da equipe E com o código da clínica certo.
-create function antes_criar_login() returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  if not exists (select 1 from usuario where lower(email) = lower(new.email)) then
-    raise exception 'Esse nome não é da equipe.';
-  end if;
-  if coalesce(new.raw_user_meta_data ->> 'codigo', '') <> (select valor from config where chave = 'codigo_clinica') then
-    raise exception 'Código da clínica errado.';
-  end if;
-  return new;
-end $$;
+-- cria (ou recria) os logins no Supabase Auth
+delete from auth.users where email like '%@agenda-clinica.app';
 
-create trigger antes_criar_login before insert on auth.users
-  for each row execute function antes_criar_login();
+with senhas (email, senha) as (values
+  ('u-recepcao@agenda-clinica.app',   'recepcao123'),
+  ('u-gleuberson@agenda-clinica.app', 'gleuberson123'),
+  ('u-laiane@agenda-clinica.app',     'laiane123'),
+  ('u-jackson@agenda-clinica.app',    'jackson123'),
+  ('u-laura@agenda-clinica.app',      'laura123')
+), novos as (
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
+    phone_change, phone_change_token, reauthentication_token
+  )
+  select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', email,
+         extensions.crypt(senha, extensions.gen_salt('bf')), now(),
+         '{"provider":"email","providers":["email"]}', '{}', now(), now(),
+         '', '', '', '', '', '', '', ''
+  from senhas
+  returning id, email
+)
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), id, id::text, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
+       'email', now(), now(), now()
+from novos;

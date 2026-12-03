@@ -119,7 +119,7 @@
       <section class="entrada">
         <div class="entrada-topo gutter"><div class="interno">
           <h1>${primeiraVez ? 'Primeiro acesso' : 'Quem é você?'}</h1>
-          <p>${primeiraVez ? 'Escolhe o seu nome, digita o código da clínica e cria a sua senha.' : 'Toca no seu nome e digita a senha. O aparelho lembra de você.'}</p>
+          <p>${primeiraVez ? 'Escolhe o seu nome, digita o código da clínica e cria a sua senha.' : 'Toca no seu nome e digita a senha. Depois disso, o aparelho fica conectado.'}</p>
         </div></div>
         <div class="gutter"><form id="form-login" class="login" novalidate>
           <div class="lista-usuarios">
@@ -131,7 +131,6 @@
           ${primeiraVez ? '<label class="campo"><span>Repita a senha</span><input id="l-senha2" type="password" autocomplete="new-password"></label>' : ''}
           <div id="l-erro" class="situacao erro"${mensagem ? '' : ' hidden'}>${esc(mensagem || '')}</div>
           <button class="btn primario" type="submit">${primeiraVez ? 'Criar senha e entrar' : 'Entrar'}</button>
-          <button class="btn link" type="button" data-acao="${primeiraVez ? 'tenho-senha' : 'primeira-vez'}">${primeiraVez ? 'Já tenho senha' : 'Primeira vez aqui? Criar minha senha'}</button>
         </form></div>
       </section>`;
     const form = document.getElementById('form-login');
@@ -971,8 +970,6 @@
           if (NUVEM) { fecharPainel(); await agenda.sair(); est.usuarioId = null; renderLogin(); break; }
           if (window.USUARIO_FIXO) break;
           est.usuarioId = null; salvarPref('usuario', ''); fecharPainel(); renderEntrada(); break;
-        case 'primeira-vez': telaLogin({ primeiraVez: true }); break;
-        case 'tenho-senha': telaLogin({ primeiraVez: false }); break;
         case 'ir-dia': irPara(alvo.dataset.data); break;
         case 'hoje': est.rolouParaAgora = false; irPara(hojeStr()); break;
         case 'filtro': est.soMinha = alvo.dataset.v === '1'; salvarPref('soMinha', est.soMinha ? '1' : '0'); renderAgenda(); break;

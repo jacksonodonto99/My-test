@@ -3,14 +3,22 @@
 ## 1. Supabase: o banco
 1. Em supabase.com, **New project**. Nome: `agenda-clinica`. Região: **South America (São Paulo)**. Anote a senha do banco num lugar seguro.
 2. Espere uns 2 minutos até o projeto ficar pronto.
-3. Abra `supabase/schema.sql` e, na seção 7, troque `TROQUE-ESTE-CODIGO` pelo **código da clínica** (uma palavra que só a equipe sabe; é ela que libera o primeiro acesso).
-4. No Supabase, **SQL Editor** → **New query** → cole o arquivo inteiro → **Run**. Deve aparecer "Success".
-5. **Authentication** → **Sign In / Providers** → **Email**: desligue **Confirm email** e salve. (Deixe "Allow new users to sign up" ligado: o servidor só aceita quem é da equipe e tem o código.)
-6. **Project Settings** → **API**: copie a **Project URL** e a chave **anon public**. NUNCA use a `service_role`.
+3. **SQL Editor** → **New query** → cole o arquivo `supabase/schema.sql` inteiro → **Run**. Deve aparecer "Success".
+   Ele cria as tabelas, as regras e os 5 logins.
+4. **Authentication** → **Sign In / Providers** → **Email**: desligue **Allow new users to sign up** e salve (ninguém de fora cria conta).
+5. **Project Settings** → **API**: copie a **Project URL** e a chave **anon public**. NUNCA use a `service_role`.
 
-Login: ninguém usa e-mail. Cada pessoa toca no próprio nome e digita a senha.
-Primeiro acesso: "Primeira vez aqui?" → nome → código da clínica → cria a senha.
-Esqueceu a senha: em Authentication → Users, apague o usuário da pessoa (ex.: `u-laura@agenda-clinica.app`); ela cria de novo com o código.
+Login: ninguém usa e-mail. Cada pessoa toca no próprio nome e digita a senha; depois o aparelho fica conectado.
+
+| Quem | Senha |
+|---|---|
+| Recepção | recepcao123 |
+| Dr. Gleuberson | gleuberson123 |
+| Dra. Laiane | laiane123 |
+| Dr. Jackson | jackson123 |
+| Dra. Laura | laura123 |
+
+Para trocar alguma senha: mude na seção 7 do `schema.sql` antes de rodar (rodar de novo apaga as consultas).
 
 ## 2. O app conhece o banco
 Coloque a URL e a chave anon em `prototipo/config.js` (ou me passe que eu coloco) e salve no GitHub.
