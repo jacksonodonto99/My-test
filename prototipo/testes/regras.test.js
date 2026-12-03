@@ -83,6 +83,14 @@ test('não deixa marcar profissional em duas salas nem durante bloqueio', () => 
   assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-laiane', salaId: 's2', data: DIA, inicio: 15 * 60, fim: 16 * 60 }), /não dá/);
 });
 
+test('dentista só marca para si mesmo; recepção marca para qualquer um', () => {
+  const a = agenda();
+  const paraLaura = { paciente: 'Z', profissionalId: 'p-laura', salaId: 's3', data: DIA, inicio: 20 * 60, fim: 21 * 60 };
+  assert.throws(() => a.salvarConsulta(jackson, paraLaura), /só marca pra você mesmo/);
+  assert.ok(a.salvarConsulta(jackson, { ...paraLaura, profissionalId: 'p-jackson' }).id);
+  assert.ok(a.salvarConsulta(recepcao, { ...paraLaura, salaId: 's2' }).id);
+});
+
 test('dentista não marca avulso; recepção marca', () => {
   const a = agenda();
   const d = { paciente: 'Y', profissionalId: 'p-marcos', salaId: 's2', data: DIA, inicio: 8 * 60, fim: 9 * 60 };
@@ -90,12 +98,14 @@ test('dentista não marca avulso; recepção marca', () => {
   assert.ok(a.salvarConsulta(recepcao, d).id);
 });
 
-test('Jackson marca para Laura; Laura e recepção veem o pagamento, Jackson pode alterar porque marcou', () => {
+test('recepção marca para Laura com pagamento: Laura e recepção veem, Jackson não', () => {
   const a = agenda();
-  const c = a.salvarConsulta(jackson, { paciente: 'Z', profissionalId: 'p-laura', salaId: 's2', data: DIA, inicio: 12 * 60, fim: 13 * 60, pagamento: [{ forma: 'PIX', valor: 99 }] });
-  assert.deepEqual(a.pagamento(jackson, c.id), null);
-  assert.deepEqual(a.pagamento(laura, c.id), []); // Jackson não podia ver, então não gravou
-  assert.ok(a.desmarcar(jackson, c.id));
+  const c = a.salvarConsulta(recepcao, { paciente: 'Z', profissionalId: 'p-laura', salaId: 's2', data: DIA, inicio: 12 * 60, fim: 13 * 60, pagamento: [{ forma: 'PIX', valor: 99 }] });
+  assert.equal(a.pagamento(jackson, c.id), null);
+  assert.equal(a.pagamento(laura, c.id).length, 1);
+  assert.equal(a.pagamento(recepcao, c.id).length, 1);
+  assert.throws(() => a.desmarcar(jackson, c.id), /não/);
+  assert.ok(a.desmarcar(laura, c.id));
 });
 
 test('Jackson não desmarca paciente da Laura marcado por ela', () => {

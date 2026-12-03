@@ -84,7 +84,7 @@ tela inicial como se fosse um app. Não precisa de loja de aplicativos.
 | Ação | Recepção | Dentista fixo |
 |---|---|---|
 | Ver a folha do dia (todas as salas) | ✅ | ✅ |
-| Marcar consulta | ✅ (para qualquer um, inclusive avulsos) | ✅ (para si ou outro fixo) |
+| Marcar consulta | ✅ (para qualquer um, inclusive avulsos) | ✅ só para si mesmo |
 | Alterar/desmarcar consulta que **ele marcou** | ✅ | ✅ |
 | Alterar/desmarcar consulta **dele** (ele é quem atende) | ✅ | ✅ |
 | Alterar/desmarcar consulta de outro dentista, marcada por outra pessoa | ✅ | ❌ (só vê) |
@@ -96,6 +96,7 @@ tela inicial como se fosse um app. Não precisa de loja de aplicativos.
 
 Exemplos:
 - Dra. Laura marca um paciente dela: Laura e recepção alteram. Jackson só vê.
+- Dentista não marca para outro dentista nem para avulso: isso é com a recepção.
 - A recepção marca um paciente para o Dr. Jackson: Jackson e recepção alteram.
 - Dr. Jackson vê o horário da Laura ocupado, mas **não vê** o pagamento da consulta dela.
 

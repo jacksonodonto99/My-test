@@ -243,12 +243,12 @@
             throw new ErroAgenda(`${nomeUsuario(d, atual.atualizadoPor)} alterou esta consulta enquanto você editava. Abra de novo para ver a versão atual.`);
           }
           if (prof.id !== atual.profissionalId && !R.podeMarcarPara(u, prof)) {
-            throw new ErroAgenda('Pra esse profissional, só a recepção marca.');
+            throw new ErroAgenda('Você só marca pra você mesmo. Pros outros, fala com a recepção.');
           }
         } else if (!R.podeMarcarPara(u, prof)) {
           throw new ErroAgenda(prof.tipo === 'AVULSO'
             ? 'Só a recepção marca para profissionais avulsos.'
-            : 'Pra esse profissional, só a recepção marca.');
+            : 'Você só marca pra você mesmo. Pros outros, fala com a recepção.');
         }
 
         const nova = {

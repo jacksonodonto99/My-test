@@ -429,7 +429,6 @@
     };
     const atual = id ? agenda.consulta(id) : null;
     const profs = agenda.profissionais().filter((p) => (atual && p.id === atual.profissionalId) || R.podeMarcarPara(u, p));
-    if (eu) profs.sort((x, y) => (y.id === eu.id) - (x.id === eu.id)); // "Comigo" primeiro
 
     let profId = atual ? atual.profissionalId : null;
     if (!profId && u.profissionalId) profId = u.profissionalId;
@@ -452,12 +451,17 @@
           <label class="campo"><span>Qual o paciente?</span>
             <input id="f-paciente" value="${esc(c.paciente)}" placeholder="Ex.: Joãozinho" autocomplete="off" autofocus required>
           </label>
-          <label class="campo"><span>${eu ? 'Com você mesmo?' : 'Vai ser com quem?'}</span>
+          ${profs.length === 1 ? `
+          <div class="campo"><span>Com quem?</span>
+            <div class="so-eu"><span class="bolinha" style="--cor:${profs[0].cor}"></span>${eu && profs[0].id === eu.id ? `Com você (${esc(profs[0].nome)})` : esc(profs[0].nome)}</div>
+            <select id="f-prof" hidden><option value="${profs[0].id}" selected></option></select>
+          </div>` : `
+          <label class="campo"><span>Vai ser com quem?</span>
             <select id="f-prof" required>
               <option value="">Escolhe aí…</option>
-              ${profs.map((p) => `<option value="${p.id}"${p.id === c.profissionalId ? ' selected' : ''}>${eu && p.id === eu.id ? `Comigo (${esc(p.nome)})` : esc(p.nome)}</option>`).join('')}
+              ${profs.map((p) => `<option value="${p.id}"${p.id === c.profissionalId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}
             </select>
-          </label>
+          </label>`}
           <div class="tres">
             <label class="campo"><span>Que dia?</span><input type="date" id="f-data" value="${c.data}"></label>
             <label class="campo"><span>Que horas?</span><select id="f-inicio">${opcoesHorario(c.inicio, R.ABRE, R.FECHA - R.PASSO)}</select></label>
@@ -738,7 +742,7 @@
     abrirPainel('Bloquear período', `
       <form id="form-bloqueio" novalidate style="display:grid;gap:.9rem">
         <p class="nota">Ninguém consegue marcar paciente para o profissional nesse período.</p>
-        <label class="campo"><span>${eu ? 'Com você mesmo?' : 'Vai ser com quem?'}</span>
+        <label class="campo"><span>${profs.length === 1 ? 'Sua agenda' : 'Bloquear a agenda de quem?'}</span>
           <select id="b-prof"${profs.length === 1 ? ' disabled' : ''}>
             ${profs.map((p) => `<option value="${p.id}"${p.id === u.profissionalId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}
           </select>

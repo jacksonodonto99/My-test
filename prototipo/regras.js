@@ -165,7 +165,7 @@
   function podeMarcarPara(u, p) {
     if (!u || !p || !p.ativo) return false;
     if (ehRecepcao(u)) return true;
-    return u.papel === 'DENTISTA' && p.tipo === 'FIXO';
+    return u.papel === 'DENTISTA' && u.profissionalId === p.id; // dentista só marca para si mesmo
   }
 
   /** Pode alterar: recepção, quem marcou, ou o profissional que atende. */

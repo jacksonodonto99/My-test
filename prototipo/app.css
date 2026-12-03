@@ -403,3 +403,4 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--acento);
 .hora { color: var(--acento); font-weight: 600; }
 .hora.meia { color: color-mix(in srgb, var(--acento) 70%, var(--fundo)); opacity: 1; font-weight: 500; }
 .grade::before { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--acento) 22%, var(--linha-cor)) 1px, transparent 1px); }
+.so-eu { display: flex; align-items: center; gap: .6rem; min-height: var(--toque); padding: 0 .9rem; border-radius: 14px; background: var(--fundo); font-weight: 600; color: var(--tinta); }
