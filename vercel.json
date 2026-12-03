@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "redirects": [{ "source": "/", "destination": "/app", "permanent": false }],
+  "rewrites": [{ "source": "/:caminho*", "destination": "/prototipo/:caminho*" }],
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/config.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}
