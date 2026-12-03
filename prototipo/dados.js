@@ -9,7 +9,7 @@
   'use strict';
 
   const R = typeof module !== 'undefined' && module.exports ? require('./regras.js') : raiz.Regras;
-  const CHAVE = 'agenda-odonto-prototipo-v1';
+  const CHAVE = 'agenda-odonto-prototipo-v2';
 
   class ErroAgenda extends Error {
     constructor(mensagem, detalhes) {
@@ -48,12 +48,12 @@
       { id: 's3', nome: 'Sala 3', ativa: true },
     ];
     const profissionais = [
-      { id: 'p-gleuberson', nome: 'Dr. Gleuberson', curto: 'Gleuberson', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#2f7d6d', ativo: true },
-      { id: 'p-laiane', nome: 'Dra. Laiane', curto: 'Laiane', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#b5557a', ativo: true },
-      { id: 'p-jackson', nome: 'Dr. Jackson', curto: 'Jackson', tipo: 'FIXO', salaPreferencialId: 's3', cor: '#3d68b8', ativo: true },
-      { id: 'p-laura', nome: 'Dra. Laura', curto: 'Laura', tipo: 'FIXO', salaPreferencialId: 's3', cor: '#c07a1f', ativo: true },
-      { id: 'p-marcos', nome: 'Dr. Marcos (avulso)', curto: 'Marcos', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#6b6f7a', ativo: true },
-      { id: 'p-bianca', nome: 'Dra. Bianca (avulsa)', curto: 'Bianca', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#7a5fb0', ativo: true },
+      { id: 'p-gleuberson', nome: 'Dr. Gleuberson', curto: 'Gleuberson', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#5f9474', ativo: true },
+      { id: 'p-laiane', nome: 'Dra. Laiane', curto: 'Laiane', tipo: 'FIXO', salaPreferencialId: 's1', cor: '#b06a8c', ativo: true },
+      { id: 'p-jackson', nome: 'Dr. Jackson', curto: 'Jackson', tipo: 'FIXO', salaPreferencialId: 's3', cor: '#4f74b3', ativo: true },
+      { id: 'p-laura', nome: 'Dra. Laura', curto: 'Laura', tipo: 'FIXO', salaPreferencialId: 's3', cor: '#c4922c', ativo: true },
+      { id: 'p-marcos', nome: 'Dr. Marcos (avulso)', curto: 'Marcos', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#a46f52', ativo: true },
+      { id: 'p-bianca', nome: 'Dra. Bianca (avulsa)', curto: 'Bianca', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#2f9196', ativo: true },
     ];
     const usuarios = [
       { id: 'u-recepcao', nome: 'Recepção', papel: 'RECEPCAO', profissionalId: null },
@@ -369,7 +369,7 @@
         if (!R.podeGerenciarEquipe(u)) throw new ErroAgenda('Só a recepção cadastra profissionais.');
         const limpo = (nome || '').trim();
         if (!limpo) throw new ErroAgenda('Escreva o nome do profissional.');
-        const cores = ['#8a6d3b', '#4f7f3a', '#a04a3c', '#3c7f8f', '#7c5a8f'];
+        const cores = ['#8a7a4f', '#6f8a5a', '#9a5f6f', '#4f8a8a', '#7a6a9a'];
         const p = {
           id: novoId(d, 'p'),
           nome: limpo,

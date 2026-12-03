@@ -75,11 +75,27 @@
   function sala(id) { return agenda.salas().find((s) => s.id === id); }
 
   function mostrarAviso(texto) {
+    aviso.hidden = true;
+    void aviso.offsetWidth; // reinicia a animação de entrada
     aviso.textContent = texto;
     aviso.hidden = false;
     clearTimeout(mostrarAviso.t);
     mostrarAviso.t = setTimeout(() => { aviso.hidden = true; }, 2600);
   }
+
+  const movimentoReduzido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ENTRA = 'cubic-bezier(.2, .8, .3, 1)';
+  function vibrar() { try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* iPhone ignora */ } }
+  function iniciais(nome) {
+    return nome.replace(/^(Dra?\.)\s*/i, '').replace(/\(.*\)/, '').trim().split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+  }
+  const ICONE = {
+    calendario: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    bloquear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
+    equipe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.3.2 4 1.7 4.5 4.5"/></svg>',
+    mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  };
+  const DIA_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
   /* ---------- entrada ---------- */
 
@@ -87,83 +103,113 @@
     const us = agenda.usuarios();
     app.innerHTML = `
       <section class="entrada">
-        <h1>Quem está usando a agenda?</h1>
-        <p class="mudo">Protótipo sem senha. No sistema real, cada pessoa entra com o próprio login.</p>
-        <div class="lista-usuarios">
+        <div class="entrada-topo gutter"><div class="interno">
+          <h1>Quem está usando a agenda?</h1>
+          <p>Protótipo sem senha. No sistema real, cada pessoa entra com o próprio login.</p>
+        </div></div>
+        <div class="gutter"><div class="lista-usuarios">
           ${us.map((u) => {
             const p = u.profissionalId ? prof(u.profissionalId) : null;
             return `<button data-acao="entrar" data-id="${u.id}">
-              <span class="bolinha" style="--cor:${p ? p.cor : 'var(--acento)'}"></span>
+              <span class="avatar" style="--cor:${p ? p.cor : 'var(--acento)'}">${esc(iniciais(u.nome))}</span>
               <strong>${esc(u.nome)}</strong>
               <small>${u.papel === 'RECEPCAO' ? 'vê e altera tudo' : 'dentista'}</small>
             </button>`;
           }).join('')}
-        </div>
+        </div></div>
       </section>`;
   }
 
   /* ---------- folha do dia ---------- */
 
+  function inicioDaSemana(data) { return R.somarDias(data, -((R.diaDaSemana(data) + 6) % 7)); } // segunda-feira
+
   function renderAgenda() {
     const u = usuario();
     if (!u) return renderEntrada();
     const salas = agenda.salas();
-    const { dia, resto } = dataLonga(est.data);
-    const ehHoje = est.data === hojeStr();
+    const [ano, mes, diaNum] = est.data.split('-').map(Number);
+    const hoje = hojeStr();
+    const ehHoje = est.data === hoje;
     const aberto = R.diaAberto(est.data);
     const feriado = R.feriado(est.data);
     const bloqueios = agenda.bloqueiosDoDia(est.data);
     const meuProf = u.profissionalId ? prof(u.profissionalId) : null;
+    const agora = { data: hoje, min: agoraMin() };
+    const doDia = agenda.consultasDoDia(est.data);
+    const exibidos = doDia.map((c) => R.statusExibido(c, agora));
+    const conta = (s) => exibidos.filter((x) => x === s).length;
     const preferencias = (s) => agenda.profissionais()
       .filter((p) => p.tipo === 'FIXO' && p.salaPreferencialId === s.id).map((p) => p.curto).join(' · ') || 'Rotativa';
+    const semana = Array.from({ length: 7 }, (_, i) => R.somarDias(inicioDaSemana(est.data), i));
 
     app.innerHTML = `
-      <header class="topo">
+      <header class="topo gutter">
         <div class="topo-linha">
-          <div class="marca">Agenda <span>da clínica</span></div>
-          <button class="botao-usuario" data-acao="menu" aria-label="Menu do usuário">
-            <span class="bolinha" style="--cor:${meuProf ? meuProf.cor : 'var(--acento)'}"></span>
-            <span>${esc(u.nome)}</span>
+          <button class="botao-usuario" data-acao="menu" aria-label="Menu de ${esc(u.nome)}">
+            <span class="avatar">${esc(iniciais(u.nome))}</span>
+            <span><small>Agenda da clínica</small><strong>${esc(u.nome)}</strong></span>
           </button>
+          <div class="topo-acoes">
+            <button class="redondo" data-acao="bloquear" aria-label="Bloquear período" title="Bloquear período">${ICONE.bloquear}</button>
+            ${R.podeGerenciarEquipe(u) ? `<button class="redondo" data-acao="equipe" aria-label="Equipe" title="Equipe">${ICONE.equipe}</button>` : ''}
+            <label class="redondo" title="Escolher data">${ICONE.calendario}<input type="date" id="escolher-dia" value="${est.data}" aria-label="Escolher data"></label>
+          </div>
         </div>
-        <nav class="dias" aria-label="Escolher dia">
-          <button data-acao="dia" data-n="-1" aria-label="Dia anterior">‹</button>
-          <label class="dia-atual">
-            <strong>${dia}${ehHoje ? ' · hoje' : ''}</strong>
-            <small>${resto}</small>
-            <input type="date" id="escolher-dia" value="${est.data}" aria-label="Escolher data">
-          </label>
-          <button data-acao="dia" data-n="1" aria-label="Próximo dia">›</button>
-          <button class="hoje" data-acao="hoje"${ehHoje ? ' disabled' : ''}>Hoje</button>
-        </nav>
-        <div class="ferramentas">
-          ${meuProf ? `<div class="alternador" role="group" aria-label="Filtro">
-            <button data-acao="filtro" data-v="0" aria-pressed="${!est.soMinha}">Todos</button>
-            <button data-acao="filtro" data-v="1" aria-pressed="${est.soMinha}">Minha agenda</button>
-          </div>` : ''}
-          <button class="pilula" data-acao="bloquear">Bloquear período</button>
-          ${R.podeGerenciarEquipe(u) ? '<button class="pilula" data-acao="equipe">Equipe</button>' : ''}
+        <div class="data-grande">
+          <span class="numero" id="numero-dia">${String(diaNum).padStart(2, '0')}</span>
+          <span class="dia-mes"><strong>${DIAS[R.diaDaSemana(est.data)]}</strong><span>${MESES[mes - 1]}${ano !== new Date().getFullYear() ? ' ' + ano : ''}${ehHoje ? ' · hoje' : ''}</span></span>
+          ${ehHoje ? '' : '<button class="voltar-hoje" data-acao="hoje">Hoje</button>'}
         </div>
-        ${aberto ? `<div class="cab-salas" aria-hidden="true">
-          <div></div>
-          ${salas.map((s) => `<div>${esc(s.nome)}<small>${esc(preferencias(s))}</small></div>`).join('')}
-        </div>` : ''}
+        <div class="resumo">
+          ${aberto ? `<span class="chip">${doDia.length} ${doDia.length === 1 ? 'consulta' : 'consultas'}</span>` : '<span class="chip">Clínica fechada</span>'}
+          ${conta('EM_ATENDIMENTO') ? `<span class="chip"><i></i>${conta('EM_ATENDIMENTO')} atendendo</span>` : ''}
+          ${conta('CHEGOU') ? `<span class="chip"><i style="background:#ffd27a"></i>${conta('CHEGOU')} aguardando</span>` : ''}
+          ${conta('ATRASADO') ? `<span class="chip alerta"><i></i>${conta('ATRASADO')} ${conta('ATRASADO') === 1 ? 'atrasado' : 'atrasados'}</span>` : ''}
+        </div>
+        <div class="semana" role="group" aria-label="Dias da semana">
+          ${semana.map((d) => {
+            const n = R.diaAberto(d) ? agenda.consultasDoDia(d).length : 0;
+            const pontos = !n ? 0 : n < 6 ? 1 : n < 11 ? 2 : 3;
+            const dn = Number(d.slice(8));
+            return `<button class="dia${d === hoje ? ' hoje' : ''}${R.diaAberto(d) ? '' : ' fechado'}" data-acao="ir-dia" data-data="${d}" aria-pressed="${d === est.data}"
+                aria-label="${DIAS[R.diaDaSemana(d)]}, ${dn}${R.diaAberto(d) ? `, ${n} consultas` : ', fechado'}">
+              <small>${DIA_CURTO[R.diaDaSemana(d)]}</small><b>${dn}</b><span class="pontos">${'<i></i>'.repeat(pontos)}</span></button>`;
+          }).join('')}
+        </div>
       </header>
-      <main>
+      <main class="gutter">
+        ${meuProf ? `<div class="barra"><div class="abas" role="group" aria-label="Filtro">
+          <button data-acao="filtro" data-v="0" aria-pressed="${!est.soMinha}">Salas</button>
+          <button data-acao="filtro" data-v="1" aria-pressed="${est.soMinha}">Minha agenda</button>
+        </div></div>` : ''}
         ${(feriado || bloqueios.length) ? `<div class="faixas">
           ${feriado ? `<div class="faixa feriado"><strong>Feriado:</strong> ${esc(feriado)}. A agenda continua aberta.</div>` : ''}
           ${bloqueios.map((b) => {
             const p = prof(b.profissionalId);
             return `<button class="faixa ausencia" data-acao="ver-bloqueio" data-id="${b.id}">
               <span class="bolinha" style="--cor:${p.cor}"></span>
-              <span><strong>${esc(p.nome)}</strong> ausente ${R.hhmm(b.inicio)}–${R.hhmm(b.fim)} · ${esc(b.motivo)}</span>
+              <span><strong>${esc(p.nome)}</strong> ausente <span class="num">${R.hhmm(b.inicio)}–${R.hhmm(b.fim)}</span> · ${esc(b.motivo)}</span>
+              <span class="seta" aria-hidden="true">›</span>
             </button>`;
           }).join('')}
         </div>` : ''}
-        ${aberto ? grade(u, salas, ehHoje) : '<p class="fechado">Domingo: a clínica não abre.</p>'}
+        <div class="grade-area" id="grade-area">
+          ${aberto ? `<div class="cab-salas" aria-hidden="true">
+            <div></div>
+            ${salas.map((s) => `<div>${esc(s.nome)}<small>${esc(preferencias(s))}</small></div>`).join('')}
+          </div>${grade(u, salas, ehHoje)}` : '<div class="fechado-msg"><strong>Domingo</strong><span>A clínica não abre aos domingos.</span></div>'}
+        </div>
       </main>
-      ${aberto ? '<button class="fab" data-acao="nova">+ Marcar</button>' : ''}`;
+      ${aberto ? `<button class="fab" data-acao="nova" aria-label="Marcar consulta">${ICONE.mais}</button>` : ''}`;
 
+    if (est.destacar) {
+      const novo = app.querySelector(`.cartao[data-id="${est.destacar}"]`);
+      est.destacar = null;
+      if (novo && !movimentoReduzido()) {
+        novo.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 340, easing: ENTRA });
+      }
+    }
     if (ehHoje && aberto && !est.rolouParaAgora) {
       est.rolouParaAgora = true;
       const linha = app.querySelector('.agora');
@@ -175,7 +221,7 @@
     const consultas = agenda.consultasDoDia(est.data);
     const horas = R.horarios();
     const agora = { data: hojeStr(), min: agoraMin() };
-    let html = horas.map((m, i) => `<div class="hora${m % 60 ? '' : ' cheia'}" style="grid-row:${i + 1}">${m % 60 ? '' : R.hhmm(m)}</div>`).join('');
+    let html = horas.map((m, i) => `<div class="hora" style="grid-row:${i + 1}">${m % 60 ? '' : R.hhmm(m)}</div>`).join('');
 
     salas.forEach((s, c) => {
       const ocupado = new Array(horas.length).fill(false);
@@ -192,7 +238,8 @@
             aria-label="${esc(`${con.paciente}, ${p.nome}, ${R.hhmm(con.inicio)} às ${R.hhmm(con.fim)}, ${s.nome}, ${NOME_STATUS[st]}`)}">
           <span class="c-pac">${esc(con.paciente)}</span>
           <span class="c-prof">${esc(p.curto)}</span>
-          <span class="c-st"><span class="ponto"></span><span class="rotulo">${STATUS_CURTO[st]}</span></span>
+          ${st === 'ATRASADO' ? '<span class="c-alerta">Atrasado</span>' : `<span class="c-hora">${R.hhmm(con.inicio)}–${R.hhmm(con.fim)}</span>`}
+          <span class="c-ponto"></span>
         </button>`;
       }
       horas.forEach((m, i) => {
@@ -204,29 +251,111 @@
 
     if (ehHoje) {
       const min = agoraMin();
-      if (min >= R.ABRE && min <= R.FECHA) html += `<div class="agora" style="--pos:${((min - R.ABRE) / R.PASSO).toFixed(3)}" aria-hidden="true"></div>`;
+      if (min >= R.ABRE && min <= R.FECHA) html += `<div class="agora" style="--pos:${((min - R.ABRE) / R.PASSO).toFixed(3)}" aria-hidden="true"><span>${R.hhmm(min)}</span></div>`;
     }
     return `<div class="grade" style="grid-template-rows:repeat(${horas.length}, var(--linha))">${html}</div>`;
   }
 
-  /* ---------- painel ---------- */
+  /* Troca de dia com a grade deslizando para o lado do dia escolhido. */
+  function irPara(novaData) {
+    if (!novaData || novaData === est.data) return;
+    const dir = novaData > est.data ? 1 : -1;
+    const area = document.getElementById('grade-area');
+    const num = document.getElementById('numero-dia');
+    const aplicar = () => {
+      est.data = novaData;
+      renderAgenda();
+      if (movimentoReduzido()) return;
+      const a2 = document.getElementById('grade-area'), n2 = document.getElementById('numero-dia');
+      if (a2) a2.animate([{ opacity: 0, transform: `translateX(${32 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: ENTRA });
+      if (n2) n2.animate([{ opacity: 0, transform: `translateY(${12 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: ENTRA });
+    };
+    if (movimentoReduzido() || !area || !area.animate) return aplicar();
+    if (num) num.animate([{ opacity: 1 }, { opacity: 0, transform: `translateY(${-12 * dir}px)` }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+    area.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${-32 * dir}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).onfinish = aplicar;
+  }
+  function diaVizinho(n) {
+    let d = R.somarDias(est.data, n);
+    if (!R.diaAberto(d)) d = R.somarDias(d, n); // pula o domingo
+    return d;
+  }
 
-  function abrirPainel(titulo, html, atual) {
-    painelTitulo.textContent = titulo;
+  /* ---------- painel (folha que sobe) ---------- */
+
+  const caixa = painel.querySelector('.painel-caixa');
+  let historicoEmpurrado = false;
+
+  function abrirPainel(titulo, html, atual, opcoes) {
+    const o = opcoes || {};
+    painelTitulo.innerHTML = o.tituloHtml || esc(titulo);
     painelCorpo.innerHTML = html;
+    const jaAberto = !painel.hidden && painel.classList.contains('aberto');
     painel.hidden = false;
     est.painelAtual = atual || null;
     document.body.style.overflow = 'hidden';
+    if (!jaAberto) {
+      caixa.scrollTop = 0;
+      requestAnimationFrame(() => requestAnimationFrame(() => painel.classList.add('aberto')));
+      // Android: o botão/gesto voltar fecha a folha em vez de sair do app
+      try { history.pushState({ painel: true }, ''); historicoEmpurrado = true; } catch (e) { historicoEmpurrado = false; }
+    }
     const foco = painelCorpo.querySelector('[autofocus]');
     if (foco && window.matchMedia('(min-width: 720px)').matches) foco.focus();
   }
 
-  function fecharPainel() {
-    painel.hidden = true;
-    painelCorpo.innerHTML = '';
+  function fecharPainel(veioDoVoltar) {
+    if (painel.hidden) return;
+    painel.classList.remove('aberto');
+    caixa.style.transform = '';
     est.painelAtual = null;
     document.body.style.overflow = '';
+    const fim = () => { if (!painel.classList.contains('aberto')) { painel.hidden = true; painelCorpo.innerHTML = ''; } };
+    if (movimentoReduzido()) fim(); else setTimeout(fim, 280);
+    if (!veioDoVoltar && historicoEmpurrado) { historicoEmpurrado = false; try { history.back(); } catch (e) { /* ignore */ } }
   }
+
+  window.addEventListener('popstate', () => {
+    if (historicoEmpurrado) { historicoEmpurrado = false; fecharPainel(true); }
+  });
+
+  // Arrastar a folha para baixo pela alça ou pelo topo fecha.
+  let arraste = null;
+  painel.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.alca, .painel-topo') || e.target.closest('.fechar')) return;
+    arraste = { y: e.clientY, dy: 0 };
+    painel.classList.add('arrastando');
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!arraste) return;
+    arraste.dy = Math.max(0, e.clientY - arraste.y);
+    caixa.style.transform = `translateY(${arraste.dy}px)`;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!arraste) return;
+    const longe = arraste.dy > 90;
+    arraste = null;
+    painel.classList.remove('arrastando');
+    caixa.style.transform = '';
+    if (longe) fecharPainel();
+  });
+
+  // Deslizar a grade para o lado troca de dia.
+  let gesto = null, ignorarClique = false;
+  document.addEventListener('pointerdown', (e) => {
+    if (!painel.hidden || !e.target.closest('#grade-area') || e.pointerType === 'mouse') { gesto = null; return; }
+    gesto = { x: e.clientX, y: e.clientY };
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (!gesto) return;
+    const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
+    gesto = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      ignorarClique = true;
+      setTimeout(() => { ignorarClique = false; }, 350);
+      irPara(diaVizinho(dx < 0 ? 1 : -1));
+    }
+  });
+  document.addEventListener('pointercancel', () => { gesto = null; });
 
   /* ---------- marcar / editar ---------- */
 
@@ -461,6 +590,8 @@
         const salva = agenda.salvarConsulta(u, dados);
         fecharPainel();
         est.data = salva.data;
+        est.destacar = salva.id;
+        vibrar();
         renderAgenda();
         mostrarAviso(atual ? 'Consulta alterada.' : `Consulta de ${salva.paciente} marcada às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
       } catch (err) {
@@ -489,10 +620,14 @@
     const criador = agenda.nomeUsuario(c.criadoPor);
 
     abrirPainel(c.paciente, `
+      <h2 class="det-nome">${esc(c.paciente)}</h2>
+      <div class="det-sub"><span class="etiqueta"><span class="bolinha" style="--cor:${p.cor}"></span>${esc(p.nome)}</span><span>·</span><span>${esc(sala(c.salaId).nome)}</span><span>·</span><span>${dataLonga(c.data).dia}, ${dataCurta(c.data)}</span></div>
+      <div class="det-tempo">
+        <div><small>Início</small><strong>${R.hhmm(c.inicio)}</strong></div>
+        <span class="dur">${duracaoTexto(c.fim - c.inicio)}</span>
+        <div><small>Fim</small><strong>${R.hhmm(c.fim)}</strong></div>
+      </div>
       <div class="ficha">
-        <div class="linha"><span>Profissional</span><span><span class="etiqueta"><span class="bolinha" style="--cor:${p.cor}"></span>${esc(p.nome)}</span></span></div>
-        <div class="linha"><span>Quando</span><span>${dataLonga(c.data).dia}, ${dataCurta(c.data)} · ${R.hhmm(c.inicio)}–${R.hhmm(c.fim)}</span></div>
-        <div class="linha"><span>Sala</span><span>${esc(sala(c.salaId).nome)}</span></div>
         <div class="linha"><span>Procedimento</span><span>${c.procedimento ? esc(c.procedimento) : '<span class="mudo">Não informado</span>'}</span></div>
         <div class="linha"><span>Status</span><span class="etiqueta" style="color:${st === 'ATRASADO' ? 'var(--perigo)' : 'inherit'}">${NOME_STATUS[st]}</span></div>
         <div class="linha"><span>Marcado por</span><span>${esc(criador)} · ${quando(c.criadoEm)}</span></div>
@@ -531,7 +666,7 @@
       <details>
         <summary>Histórico (${hist.length})</summary>
         <ol class="historico">${hist.map((h) => `<li><strong>${esc(h.usuario)}</strong>: ${esc(h.acao)} <span class="mudo">· ${quando(h.quando)}</span></li>`).join('')}</ol>
-      </details>`, { tipo: 'consulta', id });
+      </details>`, { tipo: 'consulta', id }, { tituloHtml: `<span class="pilula-hora">${R.hhmm(c.inicio)} – ${R.hhmm(c.fim)}</span>` });
   }
 
   /* ---------- bloqueio ---------- */
@@ -664,6 +799,7 @@
   document.addEventListener('click', (e) => {
     const alvo = e.target.closest('[data-acao]');
     if (!alvo) return;
+    if (ignorarClique && alvo.closest('#grade-area')) return; // foi um deslize, não um toque
     const acao = alvo.dataset.acao;
     const u = usuario();
     try {
@@ -673,8 +809,8 @@
           est.rolouParaAgora = false; renderAgenda(); break;
         case 'sair':
           est.usuarioId = null; salvarPref('usuario', ''); fecharPainel(); renderEntrada(); break;
-        case 'dia': est.data = R.somarDias(est.data, Number(alvo.dataset.n)); renderAgenda(); break;
-        case 'hoje': est.data = hojeStr(); est.rolouParaAgora = false; renderAgenda(); break;
+        case 'ir-dia': irPara(alvo.dataset.data); break;
+        case 'hoje': est.rolouParaAgora = false; irPara(hojeStr()); break;
         case 'filtro': est.soMinha = alvo.dataset.v === '1'; salvarPref('soMinha', est.soMinha ? '1' : '0'); renderAgenda(); break;
         case 'nova':
           abrirFormConsulta({ salaId: alvo.dataset.sala, inicio: alvo.dataset.min ? Number(alvo.dataset.min) : null }); break;
@@ -708,7 +844,7 @@
   });
 
   document.addEventListener('change', (e) => {
-    if (e.target.id === 'escolher-dia' && e.target.value) { est.data = e.target.value; renderAgenda(); }
+    if (e.target.id === 'escolher-dia' && e.target.value) irPara(e.target.value);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -727,6 +863,15 @@
 
   // Atualiza linha do "agora" e status de atraso a cada minuto.
   setInterval(() => { if (usuario()) renderAgenda(); }, 60000);
+
+  // Android: a barra do sistema acompanha a cor do topo
+  try {
+    const cor = document.createElement('meta');
+    cor.name = 'theme-color';
+    cor.content = getComputedStyle(document.documentElement).getPropertyValue('--bloco').trim() || '#5b47e0';
+    document.head.appendChild(cor);
+  } catch (e) { /* ignore */ }
+  window.addEventListener('scroll', () => { document.body.classList.toggle('rolou', window.scrollY > 160); }, { passive: true });
 
   if (est.usuarioId && !agenda.usuario(est.usuarioId)) est.usuarioId = null;
   renderAgenda();
