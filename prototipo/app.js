@@ -4,7 +4,16 @@
 
   const R = window.Regras;
   document.documentElement.lang = 'pt-BR';
-  const agenda = window.Dados.criarAgenda({ storage: armazenamento() });
+  // Com window.CONFIG_NUVEM (config.js) a agenda vem do Supabase e é a mesma para todos, ao vivo.
+  // Sem ela, é o protótipo que guarda tudo neste navegador.
+  const NUVEM = !!(window.CONFIG_NUVEM && window.CONFIG_NUVEM.url && window.DadosNuvem);
+  const agenda = NUVEM
+    ? window.DadosNuvem.criarAgendaNuvem({
+      url: window.CONFIG_NUVEM.url, chave: window.CONFIG_NUVEM.chave,
+      aoMudar: () => atualizouDeFora(),
+      aoConexao: (ok) => mostrarConexao(ok),
+    })
+    : window.Dados.criarAgenda({ storage: armazenamento() });
   agenda.iniciar();
 
   const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -71,7 +80,9 @@
     return Math.round(parseFloat(normal) * 100) / 100;
   }
 
-  function usuario() { return est.usuarioId ? agenda.usuario(est.usuarioId) : null; }
+  function usuario() {
+    try { return est.usuarioId ? agenda.usuario(est.usuarioId) : null; } catch (e) { return null; } // nuvem ainda carregando
+  }
   function prof(id) { return agenda.profissionais().find((p) => p.id === id); }
   function sala(id) { return agenda.salas().find((s) => s.id === id); }
 
@@ -100,7 +111,64 @@
 
   /* ---------- entrada ---------- */
 
+  function renderLogin(mensagem) {
+    app.innerHTML = `
+      <section class="entrada">
+        <div class="entrada-topo gutter"><div class="interno">
+          <h1>Agenda da clínica</h1>
+          <p>Entra com o seu e-mail e senha. O aparelho lembra de você.</p>
+        </div></div>
+        <div class="gutter"><form id="form-login" class="login" novalidate>
+          <label class="campo"><span>E-mail</span><input id="l-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" required></label>
+          <label class="campo"><span>Senha</span><input id="l-senha" type="password" autocomplete="current-password" required></label>
+          <div id="l-erro" class="situacao erro"${mensagem ? '' : ' hidden'}>${esc(mensagem || '')}</div>
+          <button class="btn primario" type="submit">Entrar</button>
+        </form></div>
+      </section>`;
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const botao = e.target.querySelector('button[type=submit]');
+      botao.disabled = true; botao.textContent = 'Entrando…';
+      try {
+        await agenda.entrar(document.getElementById('l-email').value, document.getElementById('l-senha').value);
+        await iniciarNuvem();
+      } catch (err) {
+        renderLogin(err.message);
+      }
+    });
+  }
+
+  function renderCarregando() {
+    app.innerHTML = '<div class="carregando" role="status"><span class="girando" aria-hidden="true"></span>Abrindo a agenda…</div>';
+  }
+
+  async function iniciarNuvem() {
+    renderCarregando();
+    try {
+      const eu = await agenda.carregar();
+      if (!eu) return renderLogin();
+      est.usuarioId = eu.id;
+      est.rolouParaAgora = false;
+      renderAgenda();
+    } catch (err) {
+      renderLogin(err.message);
+    }
+  }
+
+  function mostrarConexao(ok) {
+    let faixa = document.getElementById('sem-conexao');
+    if (ok) { if (faixa) faixa.hidden = true; return; }
+    if (!faixa) {
+      faixa = document.createElement('div');
+      faixa.id = 'sem-conexao'; faixa.className = 'sem-conexao'; faixa.setAttribute('role', 'status');
+      faixa.textContent = 'Sem conexão. A agenda pode estar desatualizada; espera voltar pra marcar.';
+      document.body.appendChild(faixa);
+    }
+    faixa.hidden = false;
+  }
+
   function renderEntrada() {
+    if (NUVEM) return renderLogin();
     const us = agenda.usuarios();
     app.innerHTML = `
       <section class="entrada">
@@ -641,7 +709,7 @@
       if (rem) { partesPg.splice(Number(rem.dataset.remover), 1); desenharPagamento(); }
     });
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const r = rascunho();
       const erro = f('#f-erro');
@@ -652,7 +720,10 @@
         dados.pagamento = partesPg.filter((p) => p.valor > 0); // linhas sem valor são ignoradas
       }
       try {
-        const salva = agenda.salvarConsulta(u, dados);
+        const botao = form.querySelector('button[type=submit]');
+        botao.disabled = true;
+        let salva;
+        try { salva = await agenda.salvarConsulta(u, dados); } finally { botao.disabled = false; }
         fecharPainel();
         est.data = salva.data;
         est.destacar = salva.id;
@@ -766,7 +837,7 @@
 
     const form = document.getElementById('form-bloqueio');
     form.querySelector('#b-inteiro').addEventListener('change', (e) => { form.querySelector('#b-horas').hidden = e.target.checked; });
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const inteiro = form.querySelector('#b-inteiro').checked;
       const dados = {
@@ -777,7 +848,7 @@
         motivo: form.querySelector('#b-motivo').value,
       };
       try {
-        agenda.criarBloqueio(u, dados);
+        await agenda.criarBloqueio(u, dados);
         fecharPainel();
         est.data = dados.data;
         renderAgenda();
@@ -813,16 +884,16 @@
     const u = usuario();
     abrirPainel(u.nome, `
       <div class="acoes" style="flex-direction:column;align-items:stretch">
-        ${window.USUARIO_FIXO ? '' : '<button class="btn" data-acao="sair">Trocar usuário</button>'}
+        ${NUVEM ? '<button class="btn" data-acao="sair">Sair deste aparelho</button>' : window.USUARIO_FIXO ? '' : '<button class="btn" data-acao="sair">Trocar usuário</button>'}
       </div>
-      <div class="pagamento">
+      ${NUVEM ? '' : `<div class="pagamento">
         <span class="rotulo-campo">Sobre este protótipo</span>
         <p class="nota">Os dados ficam só neste navegador. Para ver dois aparelhos ao mesmo tempo, abra a página em duas abas, entre como pessoas diferentes e marque nas duas: uma aba vê a mudança da outra na hora.</p>
         ${confirmando
-          ? `<div class="confirmar"><strong>Apagar tudo e voltar aos dados de exemplo?</strong>
-              <div class="acoes"><button class="btn perigo cheio" data-acao="restaurar-sim">Sim, restaurar</button><button class="btn" data-acao="menu">Voltar</button></div></div>`
-          : '<button class="btn link" style="justify-self:start" data-acao="restaurar">Restaurar dados de exemplo</button>'}
-      </div>`, { tipo: 'menu' });
+          ? `<div class="confirmar"><strong>Apagar todas as consultas, bloqueios e avulsos deste aparelho?</strong>
+              <div class="acoes"><button class="btn perigo cheio" data-acao="restaurar-sim">Sim, zerar</button><button class="btn" data-acao="menu">Voltar</button></div></div>`
+          : '<button class="btn link" style="justify-self:start" data-acao="restaurar">Zerar agenda</button>'}
+      </div>`}`, { tipo: 'menu' });
   }
 
   function abrirEquipe(confirmar) {
@@ -847,10 +918,10 @@
         <div id="a-erro" class="situacao erro" hidden></div>
         <div class="acoes"><button class="btn primario" type="submit">Adicionar</button></div>
       </form>`, { tipo: 'equipe' });
-    document.getElementById('form-avulso').addEventListener('submit', (e) => {
+    document.getElementById('form-avulso').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const p = agenda.adicionarAvulso(u, document.getElementById('a-nome').value);
+        const p = await agenda.adicionarAvulso(u, document.getElementById('a-nome').value);
         abrirEquipe();
         mostrarAviso(`${p.nome} adicionado.`);
       } catch (err) {
@@ -863,7 +934,7 @@
 
   /* ---------- eventos ---------- */
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const alvo = e.target.closest('[data-acao]');
     if (!alvo) return;
     if (ignorarClique && alvo.closest('#grade-area')) return; // foi um deslize, não um toque
@@ -875,6 +946,7 @@
           est.usuarioId = alvo.dataset.id; salvarPref('usuario', est.usuarioId);
           est.rolouParaAgora = false; renderAgenda(); break;
         case 'sair':
+          if (NUVEM) { fecharPainel(); await agenda.sair(); est.usuarioId = null; renderLogin(); break; }
           if (window.USUARIO_FIXO) break;
           est.usuarioId = null; salvarPref('usuario', ''); fecharPainel(); renderEntrada(); break;
         case 'ir-dia': irPara(alvo.dataset.data); break;
@@ -891,26 +963,26 @@
         case 'editar': abrirFormConsulta({ id: alvo.dataset.id }); break;
         case 'desmarcar': abrirDetalhe(alvo.dataset.id, true); break;
         case 'desmarcar-sim': {
-          const c = agenda.desmarcar(u, alvo.dataset.id);
+          const c = await agenda.desmarcar(u, alvo.dataset.id);
           fecharPainel(); renderAgenda(); mostrarAviso(`Desmarquei ${c.paciente}. O horário ficou livre.`); break;
         }
         case 'status':
-          agenda.mudarStatus(u, alvo.dataset.id, alvo.dataset.status);
+          await agenda.mudarStatus(u, alvo.dataset.id, alvo.dataset.status);
           renderAgenda(); abrirDetalhe(alvo.dataset.id); break;
         case 'bloquear': abrirFormBloqueio(); break;
         case 'ver-bloqueio': abrirBloqueio(alvo.dataset.id); break;
         case 'remover-bloqueio':
-          agenda.removerBloqueio(u, alvo.dataset.id); fecharPainel(); renderAgenda(); mostrarAviso('Bloqueio tirado. Agenda liberada.'); break;
+          await agenda.removerBloqueio(u, alvo.dataset.id); fecharPainel(); renderAgenda(); mostrarAviso('Bloqueio tirado. Agenda liberada.'); break;
         case 'menu': abrirMenu(); break;
         case 'restaurar': abrirMenu(true); break;
         case 'restaurar-sim':
           agenda.restaurarExemplo(); est.data = diaInicial(); est.rolouParaAgora = false;
-          fecharPainel(); renderAgenda(); mostrarAviso('Dados de exemplo restaurados.'); break;
+          fecharPainel(); renderAgenda(); mostrarAviso('Agenda zerada.'); break;
         case 'equipe': abrirEquipe(); break;
-        case 'alternar': agenda.alternarAtivo(u, alvo.dataset.id); abrirEquipe(); break;
+        case 'alternar': await agenda.alternarAtivo(u, alvo.dataset.id); abrirEquipe(); break;
         case 'apagar': abrirEquipe(alvo.dataset.id); break;
         case 'apagar-sim': {
-          const apagado = agenda.apagarAvulso(u, alvo.dataset.id);
+          const apagado = await agenda.apagarAvulso(u, alvo.dataset.id);
           abrirEquipe(); renderAgenda(); mostrarAviso(`${apagado.nome} saiu da equipe.`); break;
         }
         case 'fechar': fecharPainel(); break;
@@ -930,12 +1002,17 @@
   });
 
   // Outra aba (outro "aparelho") mudou a agenda: atualiza na hora.
-  window.addEventListener('storage', (e) => {
-    if (e.key !== window.Dados.CHAVE || !usuario()) return;
+  function atualizouDeFora() {
+    if (!usuario()) return;
     renderAgenda();
     const atual = est.painelAtual;
     if (atual && atual.tipo === 'consulta') abrirDetalhe(atual.id);
     if (atual && atual.tipo === 'bloqueio') abrirBloqueio(atual.id);
+    if (atual && atual.tipo === 'equipe') abrirEquipe();
+  }
+  window.addEventListener('storage', (e) => {
+    if (NUVEM || e.key !== window.Dados.CHAVE || !usuario()) return;
+    atualizouDeFora();
     mostrarAviso('Alguém mexeu na agenda agora. Já atualizei.');
   });
 
@@ -951,6 +1028,14 @@
   } catch (e) { /* ignore */ }
   window.addEventListener('scroll', () => { document.body.classList.toggle('rolou', window.scrollY > 160); }, { passive: true });
 
-  if (est.usuarioId && !agenda.usuario(est.usuarioId)) est.usuarioId = null;
-  renderAgenda();
+  if (NUVEM) {
+    est.usuarioId = null;
+    iniciarNuvem();
+  } else {
+    if (est.usuarioId && !agenda.usuario(est.usuarioId)) est.usuarioId = null;
+    renderAgenda();
+  }
+
+  // App instalado (iPhone/Android): guarda os arquivos para abrir rápido.
+  if (NUVEM && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

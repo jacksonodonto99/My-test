@@ -9,7 +9,7 @@
   'use strict';
 
   const R = typeof module !== 'undefined' && module.exports ? require('./regras.js') : raiz.Regras;
-  const CHAVE = 'agenda-odonto-prototipo-v3';
+  const CHAVE = 'agenda-odonto-v4'; // v4: agenda começa vazia
 
   class ErroAgenda extends Error {
     constructor(mensagem, detalhes) {
@@ -41,7 +41,19 @@
 
   /* ---------- dados de exemplo ---------- */
 
-  function semente(dia, agoraMin, ehHoje) {
+  function usuariosBase() {
+    return [
+      { id: 'u-recepcao', nome: 'Recepção', papel: 'RECEPCAO', profissionalId: null },
+      { id: 'u-gleuberson', nome: 'Dr. Gleuberson', papel: 'DENTISTA', profissionalId: 'p-gleuberson' },
+      { id: 'u-laiane', nome: 'Dra. Laiane', papel: 'DENTISTA', profissionalId: 'p-laiane' },
+      { id: 'u-jackson', nome: 'Dr. Jackson', papel: 'DENTISTA', profissionalId: 'p-jackson' },
+      { id: 'u-laura', nome: 'Dra. Laura', papel: 'DENTISTA', profissionalId: 'p-laura' },
+    ];
+  }
+
+  // Agenda real começa vazia: só salas, os 4 fixos e os logins.
+  // `exemplo` (usado nos testes) inclui avulsos, consultas e um bloqueio fictícios.
+  function semente(dia, agoraMin, ehHoje, exemplo) {
     const salas = [
       { id: 's1', nome: 'Sala 1', ativa: true },
       { id: 's2', nome: 'Sala 2', ativa: true },
@@ -55,6 +67,10 @@
       { id: 'p-marcos', nome: 'Dr. Marcos (avulso)', curto: 'Marcos', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#b45309', ativo: true },
       { id: 'p-bianca', nome: 'Dra. Bianca (avulsa)', curto: 'Bianca', tipo: 'AVULSO', salaPreferencialId: 's2', cor: '#0891b2', ativo: true },
     ];
+    if (!exemplo) {
+      const fixos = profissionais.filter((p) => p.tipo === 'FIXO');
+      return { versaoEsquema: 1, salas, profissionais: fixos, usuarios: usuariosBase(), consultas: [], pagamentos: {}, bloqueios: [], historico: [], seq: 100 };
+    }
     const usuarios = [
       { id: 'u-recepcao', nome: 'Recepção', papel: 'RECEPCAO', profissionalId: null },
       { id: 'u-gleuberson', nome: 'Dr. Gleuberson', papel: 'DENTISTA', profissionalId: 'p-gleuberson' },
@@ -116,11 +132,13 @@
   /* ---------- API ---------- */
 
   function criarAgenda(opcoes) {
-    const arm = criarArmazenamento(opcoes && opcoes.storage);
+    // `armazenamento` permite trocar o localStorage por um espelho do servidor (dados-nuvem.js).
+    const arm = (opcoes && opcoes.armazenamento) || criarArmazenamento(opcoes && opcoes.storage);
     const relogio = (opcoes && opcoes.agora) || (() => new Date());
 
     function novoId(db, prefixo) {
       db.seq = (db.seq || 100) + 1;
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) return `${prefixo}-${crypto.randomUUID()}`; // único entre aparelhos
       return `${prefixo}${db.seq}-${Date.now().toString(36)}`;
     }
 
@@ -170,7 +188,7 @@
         const agora = relogio();
         const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
         const dia = R.diaAberto(hoje) ? hoje : R.somarDias(hoje, 1);
-        arm.gravar(semente(dia, agora.getHours() * 60 + agora.getMinutes(), dia === hoje));
+        arm.gravar(semente(dia, agora.getHours() * 60 + agora.getMinutes(), dia === hoje, !!(opcoes && opcoes.exemplo)));
       },
 
       restaurarExemplo() {

@@ -11,7 +11,7 @@ function memoria() {
 
 // Segunda-feira, 16/11/2026, 07:00 (antes de abrir: tudo AGENDADO)
 const agenda = () => {
-  const a = criarAgenda({ storage: memoria(), agora: () => new Date(2026, 10, 16, 7, 0) });
+  const a = criarAgenda({ storage: memoria(), exemplo: true, agora: () => new Date(2026, 10, 16, 7, 0) });
   a.iniciar();
   return a;
 };
@@ -149,4 +149,12 @@ test('recepção apaga avulso sem paciente pendente; com paciente marcado, pede 
   const p = a.apagarAvulso(recepcao, 'p-bianca');
   assert.ok(p.removido && !p.ativo);
   assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'Rui', profissionalId: 'p-bianca', salaId: 's2', data: R.somarDias(DIA, 7), inicio: 9 * 60, fim: 10 * 60 }));
+});
+
+test('agenda nova começa vazia: só os 4 fixos, sem consultas nem avulsos', () => {
+  const a = criarAgenda({ storage: memoria(), agora: () => new Date(2026, 10, 16, 7, 0) });
+  a.iniciar();
+  assert.equal(a.consultasDoDia(DIA).length, 0);
+  assert.deepEqual(a.profissionais().map((p) => p.tipo), ['FIXO', 'FIXO', 'FIXO', 'FIXO']);
+  assert.equal(a.bloqueiosDoDia(DIA).length, 0);
 });
