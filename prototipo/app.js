@@ -183,7 +183,7 @@
           ${conta('ATRASADO') ? `<span class="chip alerta"><i></i>${conta('ATRASADO')} ${conta('ATRASADO') === 1 ? 'atrasado' : 'atrasados'}</span>` : ''}
         </div>
         <div class="semanas" id="semana" role="group" aria-label="Esta semana e a próxima">
-          ${linhasSemana.map((linha, k) => `<span class="semana-rotulo">${nomeLinha(k)}${(() => { const d1 = linha.find((d) => d.endsWith('-01')); return d1 ? ` · ${MESES[Number(d1.slice(5, 7)) - 1]} começa dia 1` : ''; })()}</span>
+          ${linhasSemana.map((linha, k) => `<span class="semana-rotulo">${nomeLinha(k)}</span>
           <div class="semana${k ? ' segunda' : ''}">
           ${linha.map((d) => {
             const n = R.diaAberto(d) ? agenda.consultasDoDia(d).length : 0;

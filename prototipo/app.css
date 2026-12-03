@@ -124,7 +124,7 @@ button { cursor: pointer; }
 .semanas { display: grid; gap: 4px; }
 .semana-rotulo { font-size: .66rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; opacity: .75; padding-left: 4px; }
 .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.semana.segunda .dia { min-height: 46px; padding-block: 6px; }
+.semana.segunda .dia { min-height: 50px; padding-block: 6px; }
 .semana-rotulo + .semana.segunda, .semana + .semana-rotulo { margin-top: 2px; }
 .dia {
   display: grid; justify-items: center; gap: 2px; padding: 7px 0 8px; border-radius: 18px; border: 0;
@@ -132,7 +132,7 @@ button { cursor: pointer; }
 }
 .dia:active { transform: scale(.94); }
 .dia small { font-size: .68rem; opacity: .72; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.dia b { font-size: 1.1rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dia b { font-size: 1.45rem; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
 .dia .pontos { display: flex; gap: 2px; height: 5px; }
 .dia .pontos i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
 .dia[aria-pressed="true"] { background: var(--bloco-tinta); color: var(--bloco); }
