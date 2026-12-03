@@ -122,6 +122,16 @@
 
   /* ---------- folha do dia ---------- */
 
+  // "hoje", "amanhã", "sexta" (na mesma semana) ou "sexta, 11/12": jeito de falar da recepção.
+  function quando(data) {
+    const hoje = hojeStr();
+    if (data === hoje) return 'hoje';
+    if (data === R.somarDias(hoje, 1)) return 'amanhã';
+    const dia = DIAS[R.diaDaSemana(data)].toLowerCase();
+    const curto = dia.replace('-feira', '');
+    const dist = Math.round((new Date(data + 'T12:00') - new Date(hoje + 'T12:00')) / 864e5);
+    return dist > 0 && dist < 7 ? curto : `${curto}, ${data.slice(8)}/${data.slice(5, 7)}`;
+  }
   function inicioDaSemana(data) { return R.somarDias(data, -((R.diaDaSemana(data) + 6) % 7)); } // segunda-feira
 
   function renderAgenda() {
@@ -418,27 +428,27 @@
     const duracoes = [];
     for (let d = 30; d <= 360; d += 30) duracoes.push(d);
 
-    abrirPainel(atual ? 'Alterar consulta' : 'Marcar consulta', `
+    abrirPainel(atual ? 'Mudar a consulta' : 'Quem vamos marcar?', `
       <form id="form-consulta" novalidate>
         <div style="display:grid;gap:.9rem">
-          <label class="campo"><span>Paciente</span>
-            <input id="f-paciente" value="${esc(c.paciente)}" placeholder="Primeiro nome" autocomplete="off" autofocus required>
+          <label class="campo"><span>Qual o paciente?</span>
+            <input id="f-paciente" value="${esc(c.paciente)}" placeholder="Ex.: Joãozinho" autocomplete="off" autofocus required>
           </label>
-          <label class="campo"><span>Profissional</span>
+          <label class="campo"><span>Vai ser com quem?</span>
             <select id="f-prof" required>
-              <option value="">Escolha…</option>
+              <option value="">Escolhe aí…</option>
               ${profs.map((p) => `<option value="${p.id}"${p.id === c.profissionalId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}
             </select>
           </label>
           <div class="tres">
-            <label class="campo"><span>Dia</span><input type="date" id="f-data" value="${c.data}"></label>
-            <label class="campo"><span>Início</span><select id="f-inicio">${opcoesHorario(c.inicio, R.ABRE, R.FECHA - R.PASSO)}</select></label>
-            <label class="campo"><span>Duração</span><select id="f-duracao">
+            <label class="campo"><span>Que dia?</span><input type="date" id="f-data" value="${c.data}"></label>
+            <label class="campo"><span>Que horas?</span><select id="f-inicio">${opcoesHorario(c.inicio, R.ABRE, R.FECHA - R.PASSO)}</select></label>
+            <label class="campo"><span>Demora quanto?</span><select id="f-duracao">
               ${duracoes.map((d) => `<option value="${d}"${d === c.fim - c.inicio ? ' selected' : ''}>${duracaoTexto(d)}</option>`).join('')}
             </select></label>
           </div>
           <fieldset class="campo" style="border:0;padding:0;margin:0">
-            <legend class="rotulo-campo" style="margin-bottom:.3rem">Sala</legend>
+            <legend class="rotulo-campo" style="margin-bottom:.3rem">Em qual sala?</legend>
             <div class="escolha-sala" id="f-salas">
               ${agenda.salas().map((s) => `<label data-sala="${s.id}">
                 <input type="radio" name="f-sala" value="${s.id}"${s.id === c.salaId ? ' checked' : ''}>
@@ -447,14 +457,14 @@
             </div>
           </fieldset>
           <div id="f-situacao" class="situacao" hidden></div>
-          <label class="campo"><span>Procedimento / observação</span>
-            <textarea id="f-proc" placeholder="Ex.: Restauração 26">${esc(c.procedimento)}</textarea>
+          <label class="campo"><span>Vai fazer o quê? <span class="mudo" style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></span>
+            <textarea id="f-proc" placeholder="Ex.: restauração no 26">${esc(c.procedimento)}</textarea>
           </label>
           <div id="f-pg-area"></div>
           <div id="f-erro" class="situacao erro" hidden></div>
           <div class="acoes">
-            <button class="btn primario" type="submit">${atual ? 'Salvar alteração' : 'Marcar'}</button>
-            <button class="btn" type="button" data-acao="fechar">Cancelar</button>
+            <button class="btn primario" type="submit">${atual ? 'Salva aí' : 'Marca pra mim'}</button>
+            <button class="btn" type="button" data-acao="fechar">Deixa pra lá</button>
           </div>
         </div>
       </form>`, { tipo: 'form' });
@@ -495,10 +505,10 @@
         const livre = R.salaLivre(s.id, r, consultas);
         lab.classList.toggle('livre', livre);
         lab.classList.toggle('ocupada', !livre);
-        let txt = 'livre';
+        let txt = 'tá livre';
         if (!livre) {
           const o = consultas.find((x) => x.id !== r.id && x.salaId === s.id && R.sobrepoe(x, r));
-          txt = o ? `ocupada · ${prof(o.profissionalId).curto}` : 'ocupada';
+          txt = o ? `tem gente · ${prof(o.profissionalId).curto}` : 'tem gente';
         }
         lab.querySelector('small').textContent = txt;
       });
@@ -511,7 +521,7 @@
         if ((!salaManual && R.salaLivre(pref, r, consultas) && r.salaId !== pref) || !atualLivre) {
           const sug = R.sugerirSala(p, r, agenda.salas(), consultas);
           if (sug && sug !== r.salaId) {
-            if (r.salaId && !atualLivre) trocou = `${sala(r.salaId).nome} está ocupada nesse horário. Mudamos para a ${sala(sug).nome}.`;
+            if (r.salaId && !atualLivre) trocou = `A ${sala(r.salaId).nome} tá ocupada nessa hora, então joguei pra ${sala(sug).nome}.`;
             marcarSala(sug);
           }
         }
@@ -527,11 +537,11 @@
       } else if (v.conflitos.length) {
         const sug = v.brutos.every((x) => x.tipo === 'sala') ? R.sugerirSala(prof(r2.profissionalId), r2, agenda.salas(), consultas) : null;
         box.className = 'situacao erro';
-        box.innerHTML = `<strong>Horário indisponível</strong><ul>${v.conflitos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
-          ${sug ? `<button type="button" class="btn" data-usar-sala="${sug}">Usar a ${esc(sala(sug).nome)}, que está livre</button>` : '<span>Escolha outro horário ou fale com quem marcou.</span>'}`;
+        box.innerHTML = `<strong>Ih, nesse horário não dá</strong><ul>${v.conflitos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+          ${sug ? `<button type="button" class="btn" data-usar-sala="${sug}">Bota na ${esc(sala(sug).nome)} então, que tá livre</button>` : '<span>Tenta outro horário ou fala com quem marcou.</span>'}`;
       } else {
         box.className = trocou ? 'situacao info' : 'situacao ok';
-        box.textContent = trocou || `${sala(r2.salaId).nome} livre das ${R.hhmm(r2.inicio)} às ${R.hhmm(r2.fim)}.`;
+        box.textContent = trocou || `Fechado! ${r2.paciente.trim() ? r2.paciente.trim().split(' ')[0] + ' com ' : ''}${prof(r2.profissionalId).nome}, ${quando(r2.data)} às ${R.hhmm(r2.inicio)}. A ${sala(r2.salaId).nome} tá livre.`;
       }
       atualizarPagamento();
     }
@@ -626,7 +636,7 @@
         est.destacar = salva.id;
         vibrar();
         renderAgenda();
-        mostrarAviso(atual ? 'Consulta alterada.' : `Consulta de ${salva.paciente} marcada às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
+        mostrarAviso(atual ? 'Pronto, já mudei.' : `Marcado! ${salva.paciente}, ${quando(salva.data)} às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
       } catch (err) {
         erro.hidden = false;
         const lista = err.detalhes && err.detalhes.conflitos;
@@ -644,7 +654,7 @@
   function abrirDetalhe(id, confirmando) {
     const u = usuario();
     const c = agenda.consulta(id);
-    if (!c || c.status === 'DESMARCADO') { fecharPainel(); mostrarAviso('Essa consulta foi desmarcada.'); return; }
+    if (!c || c.status === 'DESMARCADO') { fecharPainel(); mostrarAviso('Opa, essa consulta acabou de ser desmarcada.'); return; }
     const p = prof(c.profissionalId);
     const st = R.statusExibido(c, { data: hojeStr(), min: agoraMin() });
     const pode = R.podeEditar(u, c);
@@ -710,12 +720,12 @@
     abrirPainel('Bloquear período', `
       <form id="form-bloqueio" novalidate style="display:grid;gap:.9rem">
         <p class="nota">Ninguém consegue marcar paciente para o profissional nesse período.</p>
-        <label class="campo"><span>Profissional</span>
+        <label class="campo"><span>Vai ser com quem?</span>
           <select id="b-prof"${profs.length === 1 ? ' disabled' : ''}>
             ${profs.map((p) => `<option value="${p.id}"${p.id === u.profissionalId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}
           </select>
         </label>
-        <label class="campo"><span>Dia</span><input type="date" id="b-data" value="${est.data}"></label>
+        <label class="campo"><span>Que dia?</span><input type="date" id="b-data" value="${est.data}"></label>
         <label style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="b-inteiro"> Dia inteiro</label>
         <div class="duas" id="b-horas">
           <label class="campo"><span>De</span><select id="b-inicio">${opcoesHorario(14 * 60, R.ABRE, R.FECHA - R.PASSO)}</select></label>
@@ -749,7 +759,7 @@
         fecharPainel();
         est.data = dados.data;
         renderAgenda();
-        mostrarAviso('Período bloqueado.');
+        mostrarAviso('Pronto, agenda bloqueada nesse período.');
       } catch (err) {
         const box = form.querySelector('#b-erro');
         box.hidden = false;
@@ -857,7 +867,7 @@
         case 'desmarcar': abrirDetalhe(alvo.dataset.id, true); break;
         case 'desmarcar-sim': {
           const c = agenda.desmarcar(u, alvo.dataset.id);
-          fecharPainel(); renderAgenda(); mostrarAviso(`Consulta de ${c.paciente} desmarcada. Horário livre.`); break;
+          fecharPainel(); renderAgenda(); mostrarAviso(`Desmarquei ${c.paciente}. O horário ficou livre.`); break;
         }
         case 'status':
           agenda.mudarStatus(u, alvo.dataset.id, alvo.dataset.status);
@@ -865,7 +875,7 @@
         case 'bloquear': abrirFormBloqueio(); break;
         case 'ver-bloqueio': abrirBloqueio(alvo.dataset.id); break;
         case 'remover-bloqueio':
-          agenda.removerBloqueio(u, alvo.dataset.id); fecharPainel(); renderAgenda(); mostrarAviso('Bloqueio removido.'); break;
+          agenda.removerBloqueio(u, alvo.dataset.id); fecharPainel(); renderAgenda(); mostrarAviso('Bloqueio tirado. Agenda liberada.'); break;
         case 'menu': abrirMenu(); break;
         case 'restaurar': abrirMenu(true); break;
         case 'restaurar-sim':
@@ -896,7 +906,7 @@
     const atual = est.painelAtual;
     if (atual && atual.tipo === 'consulta') abrirDetalhe(atual.id);
     if (atual && atual.tipo === 'bloqueio') abrirBloqueio(atual.id);
-    mostrarAviso('Agenda atualizada por outro aparelho.');
+    mostrarAviso('Alguém mexeu na agenda agora. Já atualizei.');
   });
 
   // Atualiza linha do "agora" e status de atraso a cada minuto.

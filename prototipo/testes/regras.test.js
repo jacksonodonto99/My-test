@@ -73,14 +73,14 @@ test('não deixa marcar sala ocupada e diz quem marcou', () => {
   const a = agenda();
   assert.throws(
     () => a.salvarConsulta(recepcao, { paciente: 'Teste', profissionalId: 'p-laura', salaId: 's3', data: DIA, inicio: 14 * 60, fim: 14 * 60 + 30 }),
-    (e) => e instanceof ErroAgenda && e.detalhes.conflitos.some((m) => /Sala 3.*Marcado por Recepção/.test(m)) && e.detalhes.salaSugerida === 's2',
+    (e) => e instanceof ErroAgenda && e.detalhes.conflitos.some((m) => /Sala 3.*Quem marcou: Recepção/.test(m)) && e.detalhes.salaSugerida === 's2',
   );
 });
 
 test('não deixa marcar profissional em duas salas nem durante bloqueio', () => {
   const a = agenda();
-  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-jackson', salaId: 's2', data: DIA, inicio: 14 * 60, fim: 15 * 60 }), /indisponível/);
-  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-laiane', salaId: 's2', data: DIA, inicio: 15 * 60, fim: 16 * 60 }), /indisponível/);
+  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-jackson', salaId: 's2', data: DIA, inicio: 14 * 60, fim: 15 * 60 }), /não dá/);
+  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'X', profissionalId: 'p-laiane', salaId: 's2', data: DIA, inicio: 15 * 60, fim: 16 * 60 }), /não dá/);
 });
 
 test('dentista não marca avulso; recepção marca', () => {
@@ -117,7 +117,7 @@ test('edição simultânea: a segunda gravação é recusada', () => {
 test('bloqueio: só o próprio dentista ou recepção, e não sobre paciente marcado', () => {
   const a = agenda();
   assert.throws(() => a.criarBloqueio(jackson, { profissionalId: 'p-laura', data: DIA, inicio: 480, fim: 540, motivo: 'Folga' }), /própria/);
-  assert.throws(() => a.criarBloqueio(jackson, { profissionalId: 'p-jackson', data: DIA, inicio: 840, fim: 900, motivo: 'Curso' }), /pacientes/);
+  assert.throws(() => a.criarBloqueio(jackson, { profissionalId: 'p-jackson', data: DIA, inicio: 840, fim: 900, motivo: 'Curso' }), /paciente marcado/);
   assert.ok(a.criarBloqueio(laiane, { profissionalId: 'p-laiane', data: DIA, inicio: 480, fim: 540, motivo: 'Folga' }).id);
 });
 

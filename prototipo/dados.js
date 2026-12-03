@@ -149,7 +149,7 @@
       return lista.map((c) => {
         if (c.tipo === 'bloqueio') {
           const p = d.profissionais.find((x) => x.id === c.bloqueio.profissionalId);
-          return `${p ? p.nome : 'Profissional'} está bloqueado das ${R.hhmm(c.bloqueio.inicio)} às ${R.hhmm(c.bloqueio.fim)} (${c.bloqueio.motivo}).`;
+          return `${p ? p.nome : 'Esse profissional'} não vai estar aqui das ${R.hhmm(c.bloqueio.inicio)} às ${R.hhmm(c.bloqueio.fim)} (${c.bloqueio.motivo}).`;
         }
         const o = c.consulta;
         const p = d.profissionais.find((x) => x.id === o.profissionalId);
@@ -157,8 +157,8 @@
         const quem = nomeUsuario(d, o.criadoPor);
         const faixa = `${R.hhmm(o.inicio)} às ${R.hhmm(o.fim)}`;
         return c.tipo === 'sala'
-          ? `${s.nome} está ocupada das ${faixa}: ${o.paciente} com ${p.nome}. Marcado por ${quem}.`
-          : `${p.nome} já atende ${o.paciente} das ${faixa} na ${s.nome}. Marcado por ${quem}.`;
+          ? `A ${s.nome} tá ocupada das ${faixa}: ${o.paciente} com ${p.nome}. Quem marcou: ${quem}.`
+          : `${p.nome} vai estar atendendo ${o.paciente} das ${faixa} na ${s.nome}. Quem marcou: ${quem}.`;
       });
     }
 
@@ -230,25 +230,25 @@
         const u = exigirUsuario(d, usuario);
         const prof = d.profissionais.find((p) => p.id === dados.profissionalId);
         const paciente = (dados.paciente || '').trim();
-        if (!paciente) throw new ErroAgenda('Escreva o nome do paciente.');
-        if (!prof) throw new ErroAgenda('Escolha o profissional.');
-        if (!d.salas.some((s) => s.id === dados.salaId)) throw new ErroAgenda('Escolha a sala.');
+        if (!paciente) throw new ErroAgenda('Faltou o nome do paciente.');
+        if (!prof) throw new ErroAgenda('Vai ser com quem? Escolhe o profissional.');
+        if (!d.salas.some((s) => s.id === dados.salaId)) throw new ErroAgenda('Escolhe uma sala.');
 
         let atual = null;
         if (dados.id) {
           atual = d.consultas.find((c) => c.id === dados.id);
           if (!atual || atual.status === 'DESMARCADO') throw new ErroAgenda('Essa consulta não existe mais.');
-          if (!R.podeEditar(u, atual)) throw new ErroAgenda('Você não pode alterar esta consulta. Fale com a recepção ou com quem marcou.');
+          if (!R.podeEditar(u, atual)) throw new ErroAgenda('Essa não é sua pra mexer. Fala com a recepção ou com quem marcou.');
           if (dados.versao !== atual.versao) {
             throw new ErroAgenda(`${nomeUsuario(d, atual.atualizadoPor)} alterou esta consulta enquanto você editava. Abra de novo para ver a versão atual.`);
           }
           if (prof.id !== atual.profissionalId && !R.podeMarcarPara(u, prof)) {
-            throw new ErroAgenda('Você não pode marcar para esse profissional.');
+            throw new ErroAgenda('Pra esse profissional, só a recepção marca.');
           }
         } else if (!R.podeMarcarPara(u, prof)) {
           throw new ErroAgenda(prof.tipo === 'AVULSO'
             ? 'Só a recepção marca para profissionais avulsos.'
-            : 'Você não pode marcar para esse profissional.');
+            : 'Pra esse profissional, só a recepção marca.');
         }
 
         const nova = {
@@ -270,7 +270,7 @@
         const lista = R.conflitos(nova, d.consultas, d.bloqueios);
         if (lista.length) {
           const sala = R.sugerirSala(prof, nova, d.salas, d.consultas);
-          throw new ErroAgenda('Horário indisponível.', {
+          throw new ErroAgenda('Ih, nesse horário não dá.', {
             conflitos: descreverConflitos(d, lista),
             salaSugerida: lista.every((c) => c.tipo === 'sala') ? sala : null,
           });
@@ -341,7 +341,7 @@
         if (erroHorario) throw new ErroAgenda(erroHorario);
         const comPaciente = d.consultas.filter((c) => c.status !== 'DESMARCADO' && c.profissionalId === b.profissionalId && R.sobrepoe(c, b));
         if (comPaciente.length) {
-          throw new ErroAgenda('Há pacientes marcados nesse período. Remarque antes de bloquear.', {
+          throw new ErroAgenda('Tem paciente marcado nesse período. Remarca eles antes de bloquear.', {
             conflitos: comPaciente.map((c) => `${R.hhmm(c.inicio)}–${R.hhmm(c.fim)}: ${c.paciente}`),
           });
         }
