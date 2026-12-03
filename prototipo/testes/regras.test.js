@@ -137,3 +137,16 @@ test('status atrasado é calculado', () => {
   assert.equal(R.statusExibido(c, { data: DIA, min: 615 }), 'ATRASADO');
   assert.equal(R.statusExibido({ ...c, status: 'CHEGOU' }, { data: DIA, min: 615 }), 'CHEGOU');
 });
+
+test('recepção apaga avulso sem paciente pendente; com paciente marcado, pede pra remarcar', () => {
+  const a = agenda();
+  assert.throws(() => a.apagarAvulso(jackson, 'p-bianca'), /recepção/);
+  assert.throws(() => a.apagarAvulso(recepcao, 'p-jackson'), /avulso/);
+  const c = a.salvarConsulta(recepcao, { paciente: 'Rui', profissionalId: 'p-bianca', salaId: 's2', data: R.somarDias(DIA, 7), inicio: 9 * 60, fim: 10 * 60 });
+  assert.throws(() => a.apagarAvulso(recepcao, 'p-bianca'), /Remarca/);
+  a.desmarcar(recepcao, c.id);
+  a.consultasDoDia(DIA).filter((x) => x.profissionalId === 'p-bianca').forEach((x) => a.desmarcar(recepcao, x.id));
+  const p = a.apagarAvulso(recepcao, 'p-bianca');
+  assert.ok(p.removido && !p.ativo);
+  assert.throws(() => a.salvarConsulta(recepcao, { paciente: 'Rui', profissionalId: 'p-bianca', salaId: 's2', data: R.somarDias(DIA, 7), inicio: 9 * 60, fim: 10 * 60 }));
+});

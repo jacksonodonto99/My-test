@@ -92,7 +92,9 @@ tela inicial como se fosse um app. Não precisa de loja de aplicativos.
 | Ver **pagamento** (forma/valor) | ✅ todas | Só das consultas **dele** |
 | Bloquear período (curso, folga) | ✅ | ✅ só o dele |
 | Atualizar status (chegou, em atendimento…) | ✅ | ✅ das dele |
-| Cadastrar avulsos/usuários | ✅ | ❌ |
+| Cadastrar, desativar e apagar avulsos | ✅ | ❌ |
+
+Apagar um avulso: só se ele não tiver paciente marcado de agora em diante (a recepção remarca antes). As consultas que já passaram continuam com o nome dele no histórico.
 
 Exemplos:
 - Dra. Laura marca um paciente dela: Laura e recepção alteram. Jackson só vê.

@@ -825,13 +825,15 @@
       </div>`, { tipo: 'menu' });
   }
 
-  function abrirEquipe() {
+  function abrirEquipe(confirmar) {
     const u = usuario();
-    const profs = agenda.profissionais();
+    const profs = agenda.profissionais().filter((p) => !p.removido);
     const linha = (p) => `<li>
       <span class="bolinha" style="--cor:${p.cor}"></span>
       <span><strong>${esc(p.nome)}</strong><br><small class="mudo">${p.tipo === 'FIXO' ? 'Fixo · login próprio' : 'Avulso · sem login'} · prefere ${esc(sala(p.salaPreferencialId).nome)}${p.ativo ? '' : ' · inativo'}</small></span>
-      ${p.tipo === 'AVULSO' ? `<button class="btn link acao" data-acao="alternar" data-id="${p.id}">${p.ativo ? 'Desativar' : 'Ativar'}</button>` : ''}
+      ${p.tipo === 'AVULSO' ? (confirmar === p.id
+        ? `<span class="acao confirma">Apagar? <button class="btn perigo cheio" data-acao="apagar-sim" data-id="${p.id}">Sim</button><button class="btn" data-acao="equipe">Não</button></span>`
+        : `<span class="acao"><button class="btn link" data-acao="alternar" data-id="${p.id}">${p.ativo ? 'Desativar' : 'Ativar'}</button><button class="btn link perigo-texto" data-acao="apagar" data-id="${p.id}">Apagar</button></span>`) : ''}
     </li>`;
     abrirPainel('Equipe', `
       <div class="equipe">
@@ -906,6 +908,11 @@
           fecharPainel(); renderAgenda(); mostrarAviso('Dados de exemplo restaurados.'); break;
         case 'equipe': abrirEquipe(); break;
         case 'alternar': agenda.alternarAtivo(u, alvo.dataset.id); abrirEquipe(); break;
+        case 'apagar': abrirEquipe(alvo.dataset.id); break;
+        case 'apagar-sim': {
+          const apagado = agenda.apagarAvulso(u, alvo.dataset.id);
+          abrirEquipe(); renderAgenda(); mostrarAviso(`${apagado.nome} saiu da equipe.`); break;
+        }
         case 'fechar': fecharPainel(); break;
         default: break;
       }

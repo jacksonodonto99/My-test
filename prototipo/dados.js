@@ -394,6 +394,30 @@
         arm.gravar(d);
         return p;
       },
+
+      // Apaga um avulso da equipe. Consultas que já passaram continuam com o nome dele no histórico;
+      // se ainda houver paciente marcado de hoje em diante, a recepção precisa remarcar antes.
+      apagarAvulso(usuario, profissionalId) {
+        const d = db();
+        const u = exigirUsuario(d, usuario);
+        if (!R.podeGerenciarEquipe(u)) throw new ErroAgenda('Só a recepção mexe na equipe.');
+        const p = d.profissionais.find((x) => x.id === profissionalId);
+        if (!p || p.tipo !== 'AVULSO') throw new ErroAgenda('Só dá pra apagar profissional avulso.');
+        const agora = relogio();
+        const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+        const min = agora.getHours() * 60 + agora.getMinutes();
+        const pendentes = d.consultas.filter((c) => c.profissionalId === p.id
+          && ['AGENDADO', 'CHEGOU', 'EM_ATENDIMENTO'].includes(c.status)
+          && (c.data > hoje || (c.data === hoje && c.fim > min)));
+        if (pendentes.length) {
+          throw new ErroAgenda(`${p.nome} ainda tem ${pendentes.length === 1 ? '1 paciente marcado' : pendentes.length + ' pacientes marcados'}. Remarca ou desmarca antes de apagar.`);
+        }
+        p.removido = true;
+        p.ativo = false;
+        d.bloqueios = d.bloqueios.filter((b) => b.profissionalId !== p.id || b.data < hoje);
+        arm.gravar(d);
+        return p;
+      },
     };
   }
 
