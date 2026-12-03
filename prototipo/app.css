@@ -430,3 +430,9 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--acento);
 .login .lista-usuarios button[aria-pressed="true"] { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento); background: color-mix(in srgb, var(--acento) 8%, var(--superficie)); }
 .login .campo input { background: var(--superficie); border: 1.5px solid var(--linha-cor); }
 .login .campo input:focus { border-color: var(--acento); }
+
+.senha-caixa { position: relative; display: block; }
+.senha-caixa input { width: 100%; padding-right: 3.2rem; }
+.ver-senha { position: absolute; top: 0; right: 0; bottom: 0; width: 3rem; display: grid; place-items: center;
+  background: none; border: 0; color: var(--tinta-suave); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ver-senha[aria-pressed="true"] { color: var(--acento); }

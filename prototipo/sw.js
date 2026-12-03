@@ -4,7 +4,7 @@
  * última versão guardada. Os dados da agenda (Supabase) NUNCA passam por aqui:
  * vêm sempre direto do servidor, para ninguém ver agenda velha achando que é a atual.
  */
-const CACHE = 'agenda-v2';
+const CACHE = 'agenda-v3';
 const ARQUIVOS = ['app', 'app.css', 'app.js', 'regras.js', 'dados.js', 'dados-nuvem.js', 'config.js',
   'manifest.webmanifest', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 

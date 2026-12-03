@@ -113,6 +113,8 @@
 
   // Login sem e-mail: escolhe o nome e digita a senha.
   let loginEscolhido = null;
+  const OLHO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OLHO_FECHADO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
   function telaLogin({ primeiraVez, mensagem }) {
     const equipe = agenda.equipe();
     app.innerHTML = `
@@ -127,7 +129,7 @@
               <span class="avatar">${esc(iniciais(x.nome))}</span><strong>${esc(x.nome)}</strong></button>`).join('')}
           </div>
           ${primeiraVez ? '<label class="campo"><span>Código da clínica</span><input id="l-codigo" autocomplete="off" autocapitalize="off"></label>' : ''}
-          <label class="campo"><span>${primeiraVez ? 'Crie uma senha (mínimo 6)' : 'Senha'}</span><input id="l-senha" type="password" autocomplete="${primeiraVez ? 'new-password' : 'current-password'}"></label>
+          <label class="campo"><span>${primeiraVez ? 'Crie uma senha (mínimo 6)' : 'Senha'}</span><span class="senha-caixa"><input id="l-senha" type="password" autocomplete="${primeiraVez ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="ver-senha" data-ver-senha aria-label="Mostrar senha" aria-pressed="false">${OLHO}</button></span></label>
           ${primeiraVez ? '<label class="campo"><span>Repita a senha</span><input id="l-senha2" type="password" autocomplete="new-password"></label>' : ''}
           <div id="l-erro" class="situacao erro"${mensagem ? '' : ' hidden'}>${esc(mensagem || '')}</div>
           <button class="btn primario" type="submit">${primeiraVez ? 'Criar senha e entrar' : 'Entrar'}</button>
@@ -135,12 +137,24 @@
       </section>`;
     const form = document.getElementById('form-login');
     form.addEventListener('click', (e) => {
+      const ver = e.target.closest('[data-ver-senha]');
+      if (ver) {
+        const campo = form.querySelector('#l-senha');
+        const mostrar = campo.type === 'password';
+        campo.type = mostrar ? 'text' : 'password';
+        ver.setAttribute('aria-pressed', String(mostrar));
+        ver.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+        ver.innerHTML = mostrar ? OLHO_FECHADO : OLHO;
+        return;
+      }
       const b = e.target.closest('[data-escolher]');
       if (!b) return;
       loginEscolhido = b.dataset.escolher;
       form.querySelectorAll('[data-escolher]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       (form.querySelector('#l-codigo') || form.querySelector('#l-senha')).focus();
     });
+    // Tocar no olho não tira o foco do campo (o teclado continua aberto).
+    form.querySelector('[data-ver-senha]').addEventListener('pointerdown', (e) => e.preventDefault());
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const senha = form.querySelector('#l-senha').value;
@@ -153,7 +167,12 @@
         else await agenda.entrar(loginEscolhido, senha);
         await iniciarNuvem();
       } catch (err) {
-        telaLogin({ primeiraVez, mensagem: err.message });
+        // Não redesenha a tela: no iPhone, trocar o campo com o teclado aberto trava o teclado.
+        const erro = form.querySelector('#l-erro');
+        erro.textContent = err.message; erro.hidden = false;
+        botao.disabled = false; botao.textContent = primeiraVez ? 'Criar senha e entrar' : 'Entrar';
+        const campo = form.querySelector('#l-senha');
+        if (loginEscolhido) { campo.select(); campo.focus(); }
       }
     });
   }
