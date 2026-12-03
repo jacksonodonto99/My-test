@@ -149,8 +149,14 @@
     const doDia = agenda.consultasDoDia(est.data);
     const exibidos = doDia.map((c) => R.statusExibido(c, agora));
     const conta = (s) => exibidos.filter((x) => x === s).length;
-    // Faixa de dias que rola para os lados: 6 semanas para trás e 12 para frente.
-    const semana = Array.from({ length: 18 * 7 }, (_, i) => R.somarDias(inicioDaSemana(est.data), i - 6 * 7));
+    // Duas linhas fixas: esta semana e, embaixo, a próxima. Quando a semana vira, a de baixo sobe
+    // e a seguinte aparece embaixo (sempre ancorado no dia de hoje). Se a pessoa abrir uma data
+    // fora dessas duas semanas, mostra a semana dela e a seguinte.
+    const segHoje = inicioDaSemana(hoje);
+    const fora = est.data < segHoje || est.data >= R.somarDias(segHoje, 14);
+    const base = fora ? inicioDaSemana(est.data) : segHoje;
+    const linhasSemana = [0, 1].map((k) => Array.from({ length: 7 }, (_, i) => R.somarDias(base, k * 7 + i)));
+    const nomeLinha = (k) => fora ? (k ? 'Semana seguinte' : 'Semana escolhida') : (k ? 'Próxima semana' : 'Esta semana');
 
     app.innerHTML = `
       <header class="topo gutter">
@@ -176,15 +182,19 @@
           ${conta('CHEGOU') ? `<span class="chip"><i style="background:#ffd27a"></i>${conta('CHEGOU')} aguardando</span>` : ''}
           ${conta('ATRASADO') ? `<span class="chip alerta"><i></i>${conta('ATRASADO')} ${conta('ATRASADO') === 1 ? 'atrasado' : 'atrasados'}</span>` : ''}
         </div>
-        <div class="semana" id="semana" role="group" aria-label="Dias (deslize para ver outras semanas)">
-          ${semana.map((d) => {
+        <div class="semanas" id="semana" role="group" aria-label="Esta semana e a próxima">
+          ${linhasSemana.map((linha, k) => `<span class="semana-rotulo">${nomeLinha(k)}${(() => { const d1 = linha.find((d) => d.endsWith('-01')); return d1 ? ` · ${MESES[Number(d1.slice(5, 7)) - 1]} começa dia 1` : ''; })()}</span>
+          <div class="semana${k ? ' segunda' : ''}">
+          ${linha.map((d) => {
             const n = R.diaAberto(d) ? agenda.consultasDoDia(d).length : 0;
             const pontos = !n ? 0 : n < 6 ? 1 : n < 11 ? 2 : 3;
             const dn = Number(d.slice(8));
-            return `<button class="dia${d === hoje ? ' hoje' : ''}${R.diaAberto(d) ? '' : ' fechado'}" data-acao="ir-dia" data-data="${d}" aria-pressed="${d === est.data}"
+            const rotulo = k ? '' : DIA_CURTO[R.diaDaSemana(d)];
+            return `<button class="dia${d === hoje ? ' hoje' : ''}${d < hoje ? ' passou' : ''}${R.diaAberto(d) ? '' : ' fechado'}" data-acao="ir-dia" data-data="${d}" aria-pressed="${d === est.data}"
                 aria-label="${DIAS[R.diaDaSemana(d)]}, ${dn}${R.diaAberto(d) ? `, ${n} consultas` : ', fechado'}">
-              <small>${dn === 1 ? MESES[Number(d.slice(5, 7)) - 1].slice(0, 3) : DIA_CURTO[R.diaDaSemana(d)]}</small><b>${dn}</b><span class="pontos">${'<i></i>'.repeat(pontos)}</span></button>`;
+              ${rotulo ? `<small>${rotulo}</small>` : ''}<b>${dn}</b><span class="pontos">${'<i></i>'.repeat(pontos)}</span></button>`;
           }).join('')}
+          </div>`).join('')}
         </div>
       </header>
       <main class="gutter">
@@ -212,12 +222,6 @@
       </main>
       ${aberto ? `<button class="fab" data-acao="nova" aria-label="Marcar consulta">${ICONE.mais}</button>` : ''}`;
 
-    // A faixa de dias abre na semana do dia escolhido (sem animação, para não "pular").
-    const faixa = document.getElementById('semana');
-    if (faixa) {
-      const seg = faixa.querySelector(`[data-data="${inicioDaSemana(est.data)}"]`);
-      if (seg) faixa.scrollLeft = seg.offsetLeft - faixa.offsetLeft;
-    }
     if (est.destacar) {
       const novo = app.querySelector(`.cartao[data-id="${est.destacar}"]`);
       est.destacar = null;

@@ -121,13 +121,11 @@ button { cursor: pointer; }
 .chip i { width: 7px; height: 7px; border-radius: 50%; background: #63e39b; }
 .chip.alerta i { background: #ff8a8e; }
 
-.semana {
-  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 7); gap: 4px;
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-  touch-action: pan-x; -webkit-overflow-scrolling: touch;
-}
-.semana::-webkit-scrollbar { display: none; }
-.semana .dia:nth-child(7n + 1) { scroll-snap-align: start; } /* encaixa sempre numa segunda-feira */
+.semanas { display: grid; gap: 4px; }
+.semana-rotulo { font-size: .66rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; opacity: .75; padding-left: 4px; }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.semana.segunda .dia { min-height: 46px; padding-block: 6px; }
+.semana-rotulo + .semana.segunda, .semana + .semana-rotulo { margin-top: 2px; }
 .dia {
   display: grid; justify-items: center; gap: 2px; padding: 7px 0 8px; border-radius: 18px; border: 0;
   background: transparent; color: inherit; min-height: 62px; transition: background .2s, color .2s, transform .12s;
