@@ -267,7 +267,8 @@ button { cursor: pointer; }
 .painel.aberto .painel-fundo { opacity: 1; }
 .painel-caixa {
   overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  position: relative; width: 100%; max-width: 34rem; max-height: 92%; overflow: auto;
+  position: relative; width: 100%; max-width: 34rem; max-height: 92%;
+  overflow-y: auto; overflow-x: hidden; overflow-x: clip; touch-action: pan-y; /* a folha só rola para cima e para baixo */
   background: var(--superficie); border-radius: 30px 30px 0 0;
   padding: 6px max(20px, env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   display: grid; gap: 1rem; align-content: start;
@@ -291,7 +292,10 @@ button { cursor: pointer; }
 .campo textarea { padding-block: .75rem; min-height: 4.6rem; resize: vertical; }
 .campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--acento); background: var(--superficie); outline: none; }
 .duas { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.tres { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .6rem; }
+.tres { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.tres > :first-child { grid-column: 1 / -1; } /* o dia ocupa a linha toda; hora e duração lado a lado */
+.campo input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+#painel-corpo, #painel-corpo form { min-width: 0; max-width: 100%; }
 .duas > *, .tres > * { min-width: 0; }
 
 .escolha-sala { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
@@ -299,7 +303,8 @@ button { cursor: pointer; }
   display: grid; justify-items: center; gap: .1rem; padding: .65rem .3rem; border-radius: 14px; min-height: 60px; align-content: center;
   border: 1.5px solid transparent; background: var(--fundo); cursor: pointer; text-align: center; transition: border-color .15s, background .15s;
 }
-.escolha-sala input { position: absolute; opacity: 0; pointer-events: none; }
+.escolha-sala label { position: relative; }
+.escolha-sala input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; } /* preso ao cartão da sala: não empurra a folha para o lado */
 .escolha-sala strong { font-size: .95rem; font-weight: 650; }
 .escolha-sala small { font-size: .72rem; color: var(--tinta-suave); }
 .escolha-sala label.livre small { color: var(--ok); }

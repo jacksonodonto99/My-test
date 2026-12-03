@@ -410,6 +410,18 @@
 
   function abrirFormConsulta({ id, salaId, inicio }) {
     const u = usuario();
+    // Dentista logado: o app fala com ele como a secretária ("Marcado, Dr. Jackson!").
+    // Recepção logada: o app fala como colega de balcão, sem "pra mim".
+    const eu = u.profissionalId ? prof(u.profissionalId) : null;
+    const falaPara = (msg) => {
+      if (!eu || !msg) return msg;
+      const n = eu.nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return msg
+        .replace(new RegExp(`Quem marcou: ${n}\\.`, 'g'), 'Quem marcou: você.')
+        .replace(new RegExp(`^${n} vai estar atendendo`), 'Você vai estar atendendo')
+        .replace(new RegExp(`^${n} não vai estar aqui`), 'Você não vai estar aqui')
+        .replace(new RegExp(` com ${n}\\.`, 'g'), ' com você.');
+    };
     const atual = id ? agenda.consulta(id) : null;
     const profs = agenda.profissionais().filter((p) => (atual && p.id === atual.profissionalId) || R.podeMarcarPara(u, p));
 
@@ -428,16 +440,16 @@
     const duracoes = [];
     for (let d = 30; d <= 360; d += 30) duracoes.push(d);
 
-    abrirPainel(atual ? 'Mudar a consulta' : 'Quem vamos marcar?', `
+    abrirPainel(atual ? 'Mudar a consulta' : (eu ? `Quem vamos marcar, ${eu.nome}?` : 'Quem vamos marcar?'), `
       <form id="form-consulta" novalidate>
         <div style="display:grid;gap:.9rem">
           <label class="campo"><span>Qual o paciente?</span>
             <input id="f-paciente" value="${esc(c.paciente)}" placeholder="Ex.: Joãozinho" autocomplete="off" autofocus required>
           </label>
-          <label class="campo"><span>Vai ser com quem?</span>
+          <label class="campo"><span>${eu ? 'Com você mesmo?' : 'Vai ser com quem?'}</span>
             <select id="f-prof" required>
               <option value="">Escolhe aí…</option>
-              ${profs.map((p) => `<option value="${p.id}"${p.id === c.profissionalId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}
+              ${profs.map((p) => `<option value="${p.id}"${p.id === c.profissionalId ? ' selected' : ''}>${eu && p.id === eu.id ? `Comigo (${esc(p.nome)})` : esc(p.nome)}</option>`).join('')}
             </select>
           </label>
           <div class="tres">
@@ -463,7 +475,7 @@
           <div id="f-pg-area"></div>
           <div id="f-erro" class="situacao erro" hidden></div>
           <div class="acoes">
-            <button class="btn primario" type="submit">${atual ? 'Salva aí' : 'Marca pra mim'}</button>
+            <button class="btn primario" type="submit">${atual ? 'Salva aí' : eu ? 'Marca pra mim' : 'Marcar'}</button>
             <button class="btn" type="button" data-acao="fechar">Deixa pra lá</button>
           </div>
         </div>
@@ -508,7 +520,7 @@
         let txt = 'tá livre';
         if (!livre) {
           const o = consultas.find((x) => x.id !== r.id && x.salaId === s.id && R.sobrepoe(x, r));
-          txt = o ? `tem gente · ${prof(o.profissionalId).curto}` : 'tem gente';
+          txt = o ? `tem gente · ${eu && o.profissionalId === eu.id ? 'você' : prof(o.profissionalId).curto}` : 'tem gente';
         }
         lab.querySelector('small').textContent = txt;
       });
@@ -533,15 +545,15 @@
       box.hidden = false;
       if (v.erro) {
         box.className = 'situacao erro';
-        box.innerHTML = esc(v.erro);
+        box.innerHTML = esc(falaPara(v.erro));
       } else if (v.conflitos.length) {
         const sug = v.brutos.every((x) => x.tipo === 'sala') ? R.sugerirSala(prof(r2.profissionalId), r2, agenda.salas(), consultas) : null;
         box.className = 'situacao erro';
-        box.innerHTML = `<strong>Ih, nesse horário não dá</strong><ul>${v.conflitos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+        box.innerHTML = `<strong>Ih, nesse horário não dá</strong><ul>${v.conflitos.map((m) => `<li>${esc(falaPara(m))}</li>`).join('')}</ul>
           ${sug ? `<button type="button" class="btn" data-usar-sala="${sug}">Bota na ${esc(sala(sug).nome)} então, que tá livre</button>` : '<span>Tenta outro horário ou fala com quem marcou.</span>'}`;
       } else {
         box.className = trocou ? 'situacao info' : 'situacao ok';
-        box.textContent = trocou || `Fechado! ${r2.paciente.trim() ? r2.paciente.trim().split(' ')[0] + ' com ' : ''}${prof(r2.profissionalId).nome}, ${quando(r2.data)} às ${R.hhmm(r2.inicio)}. A ${sala(r2.salaId).nome} tá livre.`;
+        box.textContent = trocou || `Fechado! ${r2.paciente.trim() ? r2.paciente.trim().split(' ')[0] + ' com ' : ''}${eu && r2.profissionalId === eu.id ? 'você' : prof(r2.profissionalId).nome}, ${quando(r2.data)} às ${R.hhmm(r2.inicio)}. A ${sala(r2.salaId).nome} tá livre.`;
       }
       atualizarPagamento();
     }
@@ -636,11 +648,11 @@
         est.destacar = salva.id;
         vibrar();
         renderAgenda();
-        mostrarAviso(atual ? 'Pronto, já mudei.' : `Marcado! ${salva.paciente}, ${quando(salva.data)} às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
+        mostrarAviso(atual ? (eu ? `Pronto, ${eu.nome}, já mudei.` : 'Pronto, já mudei.') : `${eu ? `Marcado, ${eu.nome}!` : 'Marcado!'} ${salva.paciente}, ${quando(salva.data)} às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
       } catch (err) {
         erro.hidden = false;
         const lista = err.detalhes && err.detalhes.conflitos;
-        erro.innerHTML = `<strong>${esc(err.message)}</strong>${lista ? `<ul>${lista.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}`;
+        erro.innerHTML = `<strong>${esc(falaPara(err.message))}</strong>${lista ? `<ul>${lista.map((m) => `<li>${esc(falaPara(m))}</li>`).join('')}</ul>` : ''}`;
         erro.scrollIntoView({ block: 'nearest' });
         atualizarSituacao('erro');
       }
@@ -720,7 +732,7 @@
     abrirPainel('Bloquear período', `
       <form id="form-bloqueio" novalidate style="display:grid;gap:.9rem">
         <p class="nota">Ninguém consegue marcar paciente para o profissional nesse período.</p>
-        <label class="campo"><span>Vai ser com quem?</span>
+        <label class="campo"><span>${eu ? 'Com você mesmo?' : 'Vai ser com quem?'}</span>
           <select id="b-prof"${profs.length === 1 ? ' disabled' : ''}>
             ${profs.map((p) => `<option value="${p.id}"${p.id === u.profissionalId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}
           </select>
