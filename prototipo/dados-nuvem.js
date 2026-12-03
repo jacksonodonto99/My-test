@@ -107,7 +107,7 @@
       const [salas, profs, usuarios, consultas, pagamentos, bloqueios, historico] = await Promise.all([
         exigir(sb.from('sala').select('*').order('ordem')),
         exigir(sb.from('profissional').select('*').order('tipo', { ascending: false }).order('nome')),
-        exigir(sb.from('usuario').select('id, nome, email, papel, profissional_id, admin').order('id')),
+        exigir(sb.from('usuario').select('id, nome, email, papel, profissional_id').order('id')),
         exigir(sb.from('consulta').select('*').gte('data', desde).neq('status', 'DESMARCADO')),
         exigir(sb.from('pagamento').select('consulta_id, forma, valor, parcelas').order('id')), // o banco só devolve os que a pessoa pode ver
         exigir(sb.from('bloqueio').select('*').gte('data', desde)),
@@ -119,7 +119,7 @@
         versaoEsquema: 1,
         salas: salas.map((s) => ({ id: s.id, nome: s.nome, ativa: s.ativa })),
         profissionais: profs.map(deProf),
-        usuarios: usuarios.map((u) => ({ id: u.id, nome: u.nome, email: u.email, papel: u.papel, profissionalId: u.profissional_id, admin: !!u.admin })),
+        usuarios: usuarios.map((u) => ({ id: u.id, nome: u.nome, email: u.email, papel: u.papel, profissionalId: u.profissional_id })),
         consultas: consultas.map(deConsulta),
         pagamentos: pg,
         bloqueios: bloqueios.map(deBloqueio),
