@@ -3,11 +3,14 @@
 ## 1. Supabase: o banco
 1. Em supabase.com, **New project**. Nome: `agenda-clinica`. Região: **South America (São Paulo)**. Anote a senha do banco num lugar seguro.
 2. Espere uns 2 minutos até o projeto ficar pronto.
-3. Abra `supabase/schema.sql` deste repositório e troque os 5 e-mails `...@TROQUE.com` (seção 7) pelos e-mails reais.
-4. No Supabase, menu **SQL Editor** → **New query** → cole o arquivo inteiro → **Run**. Deve aparecer "Success".
-5. Menu **Authentication** → **Users** → **Add user** → **Create new user**, uma vez para cada um dos 5 e-mails, com uma senha. Marque **Auto Confirm User**.
-6. Menu **Authentication** → **Sign In / Providers** → em **Email**, desligue **Allow new users to sign up** (só entra quem você criou).
-7. Menu **Project Settings** → **API**: copie a **Project URL** e a chave **anon public**. NUNCA use a `service_role`.
+3. Abra `supabase/schema.sql` e, na seção 7, troque `TROQUE-ESTE-CODIGO` pelo **código da clínica** (uma palavra que só a equipe sabe; é ela que libera o primeiro acesso).
+4. No Supabase, **SQL Editor** → **New query** → cole o arquivo inteiro → **Run**. Deve aparecer "Success".
+5. **Authentication** → **Sign In / Providers** → **Email**: desligue **Confirm email** e salve. (Deixe "Allow new users to sign up" ligado: o servidor só aceita quem é da equipe e tem o código.)
+6. **Project Settings** → **API**: copie a **Project URL** e a chave **anon public**. NUNCA use a `service_role`.
+
+Login: ninguém usa e-mail. Cada pessoa toca no próprio nome e digita a senha.
+Primeiro acesso: "Primeira vez aqui?" → nome → código da clínica → cria a senha.
+Esqueceu a senha: em Authentication → Users, apague o usuário da pessoa (ex.: `u-laura@agenda-clinica.app`); ela cria de novo com o código.
 
 ## 2. O app conhece o banco
 Coloque a URL e a chave anon em `prototipo/config.js` (ou me passe que eu coloco) e salve no GitHub.

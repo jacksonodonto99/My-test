@@ -17,6 +17,17 @@
   const { ErroAgenda } = D;
   const DIAS_PASSADO = 120; // quanto histórico o aparelho mantém em memória
 
+  // Quem entra no app. Igual à tabela usuario de supabase/schema.sql.
+  // Ninguém digita e-mail: o login usa um e-mail interno fixo (<id>@agenda-clinica.app).
+  const EQUIPE = [
+    { id: 'u-recepcao', nome: 'Recepção' },
+    { id: 'u-gleuberson', nome: 'Dr. Gleuberson' },
+    { id: 'u-laiane', nome: 'Dra. Laiane' },
+    { id: 'u-jackson', nome: 'Dr. Jackson' },
+    { id: 'u-laura', nome: 'Dra. Laura' },
+  ];
+  const emailInterno = (usuarioId) => `${usuarioId}@agenda-clinica.app`;
+
   /* ---------- tradução banco (snake_case) ⇄ app (camelCase) ---------- */
 
   const deConsulta = (r) => ({
@@ -96,7 +107,7 @@
       const [salas, profs, usuarios, consultas, pagamentos, bloqueios, historico] = await Promise.all([
         exigir(sb.from('sala').select('*').order('ordem')),
         exigir(sb.from('profissional').select('*').order('tipo', { ascending: false }).order('nome')),
-        exigir(sb.from('usuario').select('id, nome, email, papel, profissional_id')),
+        exigir(sb.from('usuario').select('id, nome, email, papel, profissional_id, admin').order('id')),
         exigir(sb.from('consulta').select('*').gte('data', desde).neq('status', 'DESMARCADO')),
         exigir(sb.from('pagamento').select('consulta_id, forma, valor, parcelas').order('id')), // o banco só devolve os que a pessoa pode ver
         exigir(sb.from('bloqueio').select('*').gte('data', desde)),
@@ -108,7 +119,7 @@
         versaoEsquema: 1,
         salas: salas.map((s) => ({ id: s.id, nome: s.nome, ativa: s.ativa })),
         profissionais: profs.map(deProf),
-        usuarios: usuarios.map((u) => ({ id: u.id, nome: u.nome, email: u.email, papel: u.papel, profissionalId: u.profissional_id })),
+        usuarios: usuarios.map((u) => ({ id: u.id, nome: u.nome, email: u.email, papel: u.papel, profissionalId: u.profissional_id, admin: !!u.admin })),
         consultas: consultas.map(deConsulta),
         pagamentos: pg,
         bloqueios: bloqueios.map(deBloqueio),
@@ -221,9 +232,24 @@
         const { data } = await sb.auth.getSession();
         return data && data.session ? data.session.user.email : null;
       },
-      async entrar(email, senha) {
-        const { error } = await sb.auth.signInWithPassword({ email: (email || '').trim(), password: senha || '' });
-        if (error) throw new ErroAgenda(/invalid/i.test(error.message) ? 'E-mail ou senha não conferem.' : 'Não deu pra entrar agora. Confere a internet e tenta de novo.');
+      equipe: () => EQUIPE,
+      async entrar(usuarioId, senha) {
+        if (!usuarioId) throw new ErroAgenda('Escolhe quem é você.');
+        const { error } = await sb.auth.signInWithPassword({ email: emailInterno(usuarioId), password: senha || '' });
+        if (error) throw new ErroAgenda(/invalid/i.test(error.message) ? 'Senha errada. Se for seu primeiro acesso, toca em "Primeira vez aqui?".' : 'Não deu pra entrar agora. Confere a internet e tenta de novo.');
+      },
+      /** Primeiro acesso: escolhe o nome, digita o código da clínica e cria a senha. O servidor confere o código. */
+      async criarConta(usuarioId, codigo, senha) {
+        if (!usuarioId) throw new ErroAgenda('Escolhe quem é você.');
+        if (!(codigo || '').trim()) throw new ErroAgenda('Falta o código da clínica.');
+        if ((senha || '').length < 6) throw new ErroAgenda('A senha precisa ter pelo menos 6 caracteres.');
+        const { data, error } = await sb.auth.signUp({ email: emailInterno(usuarioId), password: senha, options: { data: { codigo: codigo.trim() } } });
+        if (error) {
+          if (/registered|exists/i.test(error.message)) throw new ErroAgenda('Esse nome já tem senha. Volta e entra normalmente.');
+          if (/database|saving/i.test(error.message)) throw new ErroAgenda('Código da clínica errado.');
+          throw new ErroAgenda('Não deu pra criar agora. Confere a internet e tenta de novo.');
+        }
+        if (!data || !data.session) throw new ErroAgenda('Falta um ajuste no Supabase: desligar "Confirm email". Avisa quem configurou o app.');
       },
       async sair() {
         if (canal) sb.removeChannel(canal);

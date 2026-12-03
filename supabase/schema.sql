@@ -5,7 +5,10 @@
 -- inteiro e clique em "Run". Pode rodar de novo sem problema: ele apaga e
 -- recria tudo do zero (CUIDADO: isso apaga as consultas já gravadas).
 --
--- Antes de rodar, troque os e-mails da seção 7 pelos e-mails reais.
+-- Antes de rodar, troque o CÓDIGO DA CLÍNICA na seção 7 (é ele que libera o primeiro acesso).
+--
+-- Login: cada pessoa escolhe o próprio nome e digita a senha. Ninguém usa e-mail:
+-- por baixo, o app usa um e-mail interno fixo (u-jackson@agenda-clinica.app etc.).
 --
 -- As regras da agenda ficam AQUI, no servidor, e não só na tela:
 --   * uma sala nunca tem duas consultas ao mesmo tempo   (exclusion constraint)
@@ -16,8 +19,9 @@
 --   * duas pessoas editando a mesma consulta: só a primeira grava (versão)
 -- =====================================================================
 
-drop table if exists historico, pagamento, bloqueio, consulta, usuario, profissional, sala cascade;
-drop function if exists eu_id, eu_papel, eu_prof, eh_recepcao, consulta_antes_gravar, consulta_historico, bloqueio_antes_gravar cascade;
+drop trigger if exists antes_criar_login on auth.users;
+drop table if exists config, historico, pagamento, bloqueio, consulta, usuario, profissional, sala cascade;
+drop function if exists eu_id, eu_papel, eu_prof, eh_recepcao, antes_criar_login, consulta_antes_gravar, consulta_historico, bloqueio_antes_gravar cascade;
 
 create extension if not exists btree_gist;
 
@@ -44,9 +48,15 @@ create table profissional (
 create table usuario (
   id              text primary key,
   nome            text not null,
-  email           text not null unique,
+  email           text not null unique, -- e-mail interno do login (a pessoa nunca vê)
   papel           text not null check (papel in ('RECEPCAO', 'DENTISTA')),
   profissional_id text references profissional (id)
+);
+
+-- configurações secretas (ninguém lê pelo app)
+create table config (
+  chave text primary key,
+  valor text not null
 );
 
 create table consulta (
@@ -117,6 +127,7 @@ create function eu_prof() returns text language sql stable security definer set 
   $$ select profissional_id from usuario where lower(email) = lower(auth.jwt() ->> 'email') $$;
 create function eh_recepcao() returns boolean language sql stable as
   $$ select coalesce(eu_papel() = 'RECEPCAO', false) $$;
+
 
 -- ---------- 3. regras que o banco garante ----------
 
@@ -210,6 +221,7 @@ alter table consulta     enable row level security;
 alter table pagamento    enable row level security;
 alter table bloqueio     enable row level security;
 alter table historico    enable row level security;
+alter table config       enable row level security; -- sem nenhuma regra = ninguém lê nem grava pelo app
 
 -- todo mundo da clínica (logado e cadastrado) vê a agenda inteira
 create policy ver on sala         for select to authenticated using (eu_id() is not null);
@@ -270,13 +282,32 @@ insert into profissional (id, nome, curto, tipo, sala_preferencial_id, cor) valu
   ('p-jackson',    'Dr. Jackson',    'Jackson',    'FIXO', 's3', '#2563eb'),
   ('p-laura',      'Dra. Laura',     'Laura',      'FIXO', 's3', '#f97316');
 
--- ---------- 7. logins (TROQUE OS E-MAILS) ----------
--- Cada e-mail daqui precisa ser criado também em Authentication > Users > Add user,
--- com uma senha. É pelo e-mail que o app sabe quem é quem.
+-- ---------- 7. logins ----------
+-- Primeiro acesso: no app, a pessoa toca em "Primeira vez aqui?", escolhe o nome,
+-- digita o CÓDIGO DA CLÍNICA e cria a senha. Sem o código, o servidor recusa.
+-- Cada nome só pode ter uma senha. Esqueceu a senha? No Supabase, Authentication > Users,
+-- apague o usuário dela (ex.: u-laura@agenda-clinica.app) e ela cria de novo com o código.
+
+insert into config (chave, valor) values ('codigo_clinica', 'TROQUE-ESTE-CODIGO');
 
 insert into usuario (id, nome, email, papel, profissional_id) values
-  ('u-recepcao',   'Recepção',       'recepcao@TROQUE.com',   'RECEPCAO', null),
-  ('u-gleuberson', 'Dr. Gleuberson', 'gleuberson@TROQUE.com', 'DENTISTA', 'p-gleuberson'),
-  ('u-laiane',     'Dra. Laiane',    'laiane@TROQUE.com',     'DENTISTA', 'p-laiane'),
-  ('u-jackson',    'Dr. Jackson',    'jackson@TROQUE.com',    'DENTISTA', 'p-jackson'),
-  ('u-laura',      'Dra. Laura',     'laura@TROQUE.com',      'DENTISTA', 'p-laura');
+  ('u-recepcao',   'Recepção',       'u-recepcao@agenda-clinica.app',   'RECEPCAO', null),
+  ('u-gleuberson', 'Dr. Gleuberson', 'u-gleuberson@agenda-clinica.app', 'DENTISTA', 'p-gleuberson'),
+  ('u-laiane',     'Dra. Laiane',    'u-laiane@agenda-clinica.app',     'DENTISTA', 'p-laiane'),
+  ('u-jackson',    'Dr. Jackson',    'u-jackson@agenda-clinica.app',    'DENTISTA', 'p-jackson'),
+  ('u-laura',      'Dra. Laura',     'u-laura@agenda-clinica.app',      'DENTISTA', 'p-laura');
+
+-- O servidor só aceita criar login para alguém da equipe E com o código da clínica certo.
+create function antes_criar_login() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from usuario where lower(email) = lower(new.email)) then
+    raise exception 'Esse nome não é da equipe.';
+  end if;
+  if coalesce(new.raw_user_meta_data ->> 'codigo', '') <> (select valor from config where chave = 'codigo_clinica') then
+    raise exception 'Código da clínica errado.';
+  end if;
+  return new;
+end $$;
+
+create trigger antes_criar_login before insert on auth.users
+  for each row execute function antes_criar_login();

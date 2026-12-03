@@ -111,32 +111,54 @@
 
   /* ---------- entrada ---------- */
 
-  function renderLogin(mensagem) {
+  // Login sem e-mail: escolhe o nome e digita a senha.
+  let loginEscolhido = null;
+  function telaLogin({ primeiraVez, mensagem }) {
+    const equipe = agenda.equipe();
     app.innerHTML = `
       <section class="entrada">
         <div class="entrada-topo gutter"><div class="interno">
-          <h1>Agenda da clínica</h1>
-          <p>Entra com o seu e-mail e senha. O aparelho lembra de você.</p>
+          <h1>${primeiraVez ? 'Primeiro acesso' : 'Quem é você?'}</h1>
+          <p>${primeiraVez ? 'Escolhe o seu nome, digita o código da clínica e cria a sua senha.' : 'Toca no seu nome e digita a senha. O aparelho lembra de você.'}</p>
         </div></div>
         <div class="gutter"><form id="form-login" class="login" novalidate>
-          <label class="campo"><span>E-mail</span><input id="l-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" required></label>
-          <label class="campo"><span>Senha</span><input id="l-senha" type="password" autocomplete="current-password" required></label>
+          <div class="lista-usuarios">
+            ${equipe.map((x) => `<button type="button" data-escolher="${x.id}" aria-pressed="${x.id === loginEscolhido}">
+              <span class="avatar">${esc(iniciais(x.nome))}</span><strong>${esc(x.nome)}</strong></button>`).join('')}
+          </div>
+          ${primeiraVez ? '<label class="campo"><span>Código da clínica</span><input id="l-codigo" autocomplete="off" autocapitalize="off"></label>' : ''}
+          <label class="campo"><span>${primeiraVez ? 'Crie uma senha (mínimo 6)' : 'Senha'}</span><input id="l-senha" type="password" autocomplete="${primeiraVez ? 'new-password' : 'current-password'}"></label>
+          ${primeiraVez ? '<label class="campo"><span>Repita a senha</span><input id="l-senha2" type="password" autocomplete="new-password"></label>' : ''}
           <div id="l-erro" class="situacao erro"${mensagem ? '' : ' hidden'}>${esc(mensagem || '')}</div>
-          <button class="btn primario" type="submit">Entrar</button>
+          <button class="btn primario" type="submit">${primeiraVez ? 'Criar senha e entrar' : 'Entrar'}</button>
+          <button class="btn link" type="button" data-acao="${primeiraVez ? 'tenho-senha' : 'primeira-vez'}">${primeiraVez ? 'Já tenho senha' : 'Primeira vez aqui? Criar minha senha'}</button>
         </form></div>
       </section>`;
-    document.getElementById('form-login').addEventListener('submit', async (e) => {
+    const form = document.getElementById('form-login');
+    form.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-escolher]');
+      if (!b) return;
+      loginEscolhido = b.dataset.escolher;
+      form.querySelectorAll('[data-escolher]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      (form.querySelector('#l-codigo') || form.querySelector('#l-senha')).focus();
+    });
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const botao = e.target.querySelector('button[type=submit]');
-      botao.disabled = true; botao.textContent = 'Entrando…';
+      const senha = form.querySelector('#l-senha').value;
+      const botao = form.querySelector('button[type=submit]');
       try {
-        await agenda.entrar(document.getElementById('l-email').value, document.getElementById('l-senha').value);
+        if (!loginEscolhido) throw new Error('Toca no seu nome primeiro.');
+        if (primeiraVez && senha !== form.querySelector('#l-senha2').value) throw new Error('As duas senhas não estão iguais.');
+        botao.disabled = true; botao.textContent = 'Entrando…';
+        if (primeiraVez) await agenda.criarConta(loginEscolhido, form.querySelector('#l-codigo').value, senha);
+        else await agenda.entrar(loginEscolhido, senha);
         await iniciarNuvem();
       } catch (err) {
-        renderLogin(err.message);
+        telaLogin({ primeiraVez, mensagem: err.message });
       }
     });
   }
+  function renderLogin(mensagem) { telaLogin({ primeiraVez: false, mensagem }); }
 
   function renderCarregando() {
     app.innerHTML = '<div class="carregando" role="status"><span class="girando" aria-hidden="true"></span>Abrindo a agenda…</div>';
@@ -949,6 +971,8 @@
           if (NUVEM) { fecharPainel(); await agenda.sair(); est.usuarioId = null; renderLogin(); break; }
           if (window.USUARIO_FIXO) break;
           est.usuarioId = null; salvarPref('usuario', ''); fecharPainel(); renderEntrada(); break;
+        case 'primeira-vez': telaLogin({ primeiraVez: true }); break;
+        case 'tenho-senha': telaLogin({ primeiraVez: false }); break;
         case 'ir-dia': irPara(alvo.dataset.data); break;
         case 'hoje': est.rolouParaAgora = false; irPara(hojeStr()); break;
         case 'filtro': est.soMinha = alvo.dataset.v === '1'; salvarPref('soMinha', est.soMinha ? '1' : '0'); renderAgenda(); break;
