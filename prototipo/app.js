@@ -71,6 +71,7 @@
   }
   function quando(iso) {
     const d = new Date(iso);
+    if (!iso || Number.isNaN(d.getTime())) return '';
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
   function lerValor(t) {
@@ -232,7 +233,7 @@
   /* ---------- folha do dia ---------- */
 
   // "hoje", "amanhã", "sexta" (na mesma semana) ou "sexta, 11/12": jeito de falar da recepção.
-  function quando(data) {
+  function quandoDia(data) {
     const hoje = hojeStr();
     if (data === hoje) return 'hoje';
     if (data === R.somarDias(hoje, 1)) return 'amanhã';
@@ -671,7 +672,7 @@
           ${sug ? `<button type="button" class="btn" data-usar-sala="${sug}">Bota na ${esc(sala(sug).nome)} então, que tá livre</button>` : '<span>Tenta outro horário ou fala com quem marcou.</span>'}`;
       } else {
         box.className = trocou ? 'situacao info' : 'situacao ok';
-        box.textContent = trocou || `Fechado! ${r2.paciente.trim() ? r2.paciente.trim().split(' ')[0] + ' com ' : ''}${eu && r2.profissionalId === eu.id ? 'você' : prof(r2.profissionalId).nome}, ${quando(r2.data)} às ${R.hhmm(r2.inicio)}. A ${sala(r2.salaId).nome} tá livre.`;
+        box.textContent = trocou || `Fechado! ${r2.paciente.trim() ? r2.paciente.trim().split(' ')[0] + ' com ' : ''}${eu && r2.profissionalId === eu.id ? 'você' : prof(r2.profissionalId).nome}, ${quandoDia(r2.data)} às ${R.hhmm(r2.inicio)}. A ${sala(r2.salaId).nome} tá livre.`;
       }
       atualizarPagamento();
     }
@@ -769,7 +770,7 @@
         est.destacar = salva.id;
         vibrar();
         renderAgenda();
-        mostrarAviso(atual ? (eu ? `Pronto, ${eu.nome}, já mudei.` : 'Pronto, já mudei.') : `${eu ? `Marcado, ${eu.nome}!` : 'Marcado!'} ${salva.paciente}, ${quando(salva.data)} às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
+        mostrarAviso(atual ? (eu ? `Pronto, ${eu.nome}, já mudei.` : 'Pronto, já mudei.') : `${eu ? `Marcado, ${eu.nome}!` : 'Marcado!'} ${salva.paciente}, ${quandoDia(salva.data)} às ${R.hhmm(salva.inicio)} na ${sala(salva.salaId).nome}.`);
       } catch (err) {
         erro.hidden = false;
         const lista = err.detalhes && err.detalhes.conflitos;
@@ -806,7 +807,7 @@
       <div class="ficha">
         <div class="linha"><span>Procedimento</span><span>${c.procedimento ? esc(c.procedimento) : '<span class="mudo">Não informado</span>'}</span></div>
         <div class="linha"><span>Status</span><span class="etiqueta" style="color:${st === 'ATRASADO' ? 'var(--perigo)' : 'inherit'}">${NOME_STATUS[st]}</span></div>
-        <div class="linha"><span>Marcado por</span><span>${esc(criador)} · ${quando(c.criadoEm)}</span></div>
+        <div class="linha"><span>Marcado por</span><span>${esc(criador)}${quando(c.criadoEm) ? ` · ${quando(c.criadoEm)}` : ''}</span></div>
       </div>
 
       ${pg ? `<div class="pagamento">
@@ -835,9 +836,7 @@
           <button class="btn primario" data-acao="editar" data-id="${c.id}">Alterar / remarcar</button>
           <button class="btn perigo" data-acao="desmarcar" data-id="${c.id}">Desmarcar</button>
         </div>`}`
-      : `<p class="nota">Só a recepção${agenda.usuario(c.criadoPor) && agenda.usuario(c.criadoPor).profissionalId === c.profissionalId
-          ? ` ou ${esc(p.nome)} podem`
-          : c.criadoPor === 'u-recepcao' ? ` ou ${esc(p.nome)} podem` : `, ${esc(p.nome)} ou ${esc(criador)} (quem marcou) podem`} alterar esta consulta.</p>`}
+      : `<p class="nota">Você só está vendo. Quem mexe nessa consulta é a recepção ou ${esc(p.nome)}.</p>`}
 
       <details>
         <summary>Histórico (${hist.length})</summary>
