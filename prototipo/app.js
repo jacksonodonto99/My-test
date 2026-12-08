@@ -357,7 +357,8 @@
     const consultas = agenda.consultasDoDia(est.data);
     const horas = R.horarios();
     const agora = { data: hojeStr(), min: agoraMin() };
-    let html = horas.map((m, i) => `<div class="hora${m % 60 ? ' meia' : ''}" style="grid-row:${i + 1}">${m % 60 ? ':30' : R.hhmm(m)}</div>`).join('');
+    // Rótulo só nas horas cheias e nas meias; :15 e :45 ficam sem texto.
+    let html = horas.map((m, i) => (m % 30 ? '' : `<div class="hora${m % 60 ? ' meia' : ''}" style="grid-row:${i + 1}">${m % 60 ? ':30' : R.hhmm(m)}</div>`)).join('');
     // Cada sala é uma "pista" própria, para as colunas não se misturarem.
     html += salas.map((s, c) => `<div class="pista${c % 2 ? ' alt' : ''}" style="grid-column:${c + 2};grid-row:1 / span ${horas.length}" aria-hidden="true"></div>`).join('');
 
@@ -370,7 +371,7 @@
         const p = prof(con.profissionalId);
         const st = R.statusExibido(con, agora);
         const apagado = est.soMinha && u.profissionalId && con.profissionalId !== u.profissionalId;
-        html += `<button class="cartao st-${st}${span === 1 ? ' curto' : ''}${apagado ? ' apagado' : ''}"
+        html += `<button class="cartao st-${st}${span === 1 ? ' curto mini' : span === 2 ? ' meio' : ''}${apagado ? ' apagado' : ''}"
             style="grid-row:${linha + 1} / span ${span};grid-column:${c + 2};--cor:${p.cor}"
             data-acao="ver" data-id="${con.id}"
             aria-label="${esc(`${con.paciente}, ${p.nome}, ${R.hhmm(con.inicio)} às ${R.hhmm(con.fim)}, ${s.nome}, ${NOME_STATUS[st]}`)}">
@@ -552,7 +553,7 @@
     };
     const pg = atual ? agenda.pagamento(u, atual.id) : [];
     const duracoes = [];
-    for (let d = 30; d <= 360; d += 30) duracoes.push(d);
+    for (let d = 15; d <= 360; d += 15) duracoes.push(d);
 
     abrirPainel(atual ? 'Mudar a consulta' : (eu ? `Quem vamos marcar, ${eu.nome}?` : 'Quem vamos marcar?'), `
       <form id="form-consulta" novalidate>

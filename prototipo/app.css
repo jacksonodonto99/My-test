@@ -23,7 +23,7 @@
   --fonte: "Geist", "Segoe UI", Roboto, system-ui, sans-serif;
   --fonte-hora: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --linha: 3.1rem;   /* altura de 30 minutos */
+  --linha: 1.8rem;   /* altura de 15 minutos */
   --col-hora: 2.9rem;
   --raio: 16px;
   --toque: 48px;     /* alvo mínimo: 48dp Android / 44pt iOS */
@@ -172,13 +172,13 @@ button { cursor: pointer; }
 .grade::before { /* linha cheia na hora inteira */
   content: ""; position: absolute; inset: 0 0 0 var(--col-hora); pointer-events: none; z-index: 1;
   background-image: linear-gradient(to bottom, var(--linha-cor) 1px, transparent 1px);
-  background-size: 100% calc(var(--linha) * 2);
+  background-size: 100% calc(var(--linha) * 4);
 }
 .grade::after { /* tracejado claro na meia-hora */
   content: ""; position: absolute; inset: 0 0 0 var(--col-hora); pointer-events: none; z-index: 1;
   background: repeating-linear-gradient(to right, var(--linha-cor) 0 4px, transparent 4px 9px);
-  -webkit-mask: linear-gradient(to bottom, transparent var(--linha), #000 var(--linha), #000 calc(var(--linha) + 1px), transparent calc(var(--linha) + 1px)) 0 0 / 100% calc(var(--linha) * 2) repeat-y;
-  mask: linear-gradient(to bottom, transparent var(--linha), #000 var(--linha), #000 calc(var(--linha) + 1px), transparent calc(var(--linha) + 1px)) 0 0 / 100% calc(var(--linha) * 2) repeat-y;
+  -webkit-mask: linear-gradient(to bottom, transparent calc(var(--linha) * 2), #000 calc(var(--linha) * 2), #000 calc(var(--linha) * 2 + 1px), transparent calc(var(--linha) * 2 + 1px)) 0 0 / 100% calc(var(--linha) * 4) repeat-y;
+  mask: linear-gradient(to bottom, transparent calc(var(--linha) * 2), #000 calc(var(--linha) * 2), #000 calc(var(--linha) * 2 + 1px), transparent calc(var(--linha) * 2 + 1px)) 0 0 / 100% calc(var(--linha) * 4) repeat-y;
 }
 .pista {
   border-radius: 14px; pointer-events: none;
@@ -434,3 +434,10 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--acento);
 .ver-senha { position: absolute; top: 0; right: 0; bottom: 0; width: 3rem; display: grid; place-items: center;
   background: none; border: 0; color: var(--tinta-suave); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ver-senha[aria-pressed="true"] { color: var(--acento); }
+
+/* consulta de 15 minutos: uma linha só, com o nome do paciente */
+.cartao.mini { padding-block: 0; gap: 4px; border-radius: 9px; }
+.cartao.mini .c-pac { font-size: .78rem; }
+.cartao.mini .c-prof { display: none; }
+.cartao.meio { padding-block: 5px; gap: 0; justify-content: center; }
+.cartao.meio .c-hora, .cartao.meio .c-alerta { display: none; }

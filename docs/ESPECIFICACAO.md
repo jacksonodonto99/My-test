@@ -5,7 +5,7 @@
 
 ## 1. O problema da agenda de papel
 
-- Cada folha é um dia, com horários de 30 em 30 minutos.
+- Cada folha é um dia, com horários de 15 em 15 minutos.
 - Cada horário tem **uma linha só**. Quando dois profissionais atendem no mesmo horário
   em salas diferentes, não cabe: escreve-se em outro horário e puxa-se uma **setinha**.
 - Resultado: um emaranhado de setas e anotações que confunde todo mundo.
@@ -32,7 +32,7 @@ lado a lado. Nada de setas.
  └───────┴──────────────┴──────────────┴──────────────┘
 ```
 
-- Linhas de **30 em 30 minutos**, das 08:00 às 21:00.
+- Linhas de **15 em 15 minutos**, das 07:00 às 21:00.
 - Uma consulta pode ocupar **mais de uma linha** (ex.: 16:30–17:30), sem precisar reescrever.
 - Cada cartão mostra o **primeiro nome do paciente**, o **profissional** (com a cor dele) e o
   **status**.
@@ -43,9 +43,9 @@ lado a lado. Nada de setas.
 | Item | Valor |
 |---|---|
 | Dias | Segunda a sábado |
-| Horário | 08:00 às 21:00 (sábado incluso) |
+| Horário | 07:00 às 21:00 (sábado incluso) |
 | Feriados | A folha mostra "Feriado", mas **não bloqueia**: marca quem quiser |
-| Grade | 30 em 30 minutos |
+| Grade | 15 em 15 minutos |
 | Duração | Escolhida ao marcar (30 min, 1h, 1h30…) |
 | Intervalo entre consultas | Não |
 | Encaixe/urgência | Não (o sistema nunca deixa sobrepor) |
@@ -157,7 +157,7 @@ Ao olhar a folha, qualquer um vê na hora:
 
 1. Uma sala não tem duas consultas ao mesmo tempo.
 2. Um profissional não tem duas consultas ao mesmo tempo, nem consulta durante um bloqueio.
-3. Só de segunda a sábado, das 08:00 às 21:00.
+3. Só de segunda a sábado, das 07:00 às 21:00.
 4. Se duas pessoas tentam o mesmo horário ao mesmo tempo, só a primeira consegue. A outra
    recebe um aviso e a folha se atualiza.
 5. Horário ocupado mostra **quem marcou**. Quem está marcando pode falar com essa pessoa,

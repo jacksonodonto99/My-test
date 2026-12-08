@@ -59,7 +59,7 @@ create table consulta (
   profissional_id text not null references profissional (id),
   sala_id         text not null references sala (id),
   data            date not null,
-  inicio          int  not null,   -- minutos desde 00:00 (480 = 08:00)
+  inicio          int  not null,   -- minutos desde 00:00 (420 = 07:00)
   fim             int  not null,
   procedimento    text not null default '',
   status          text not null default 'AGENDADO'
@@ -69,9 +69,9 @@ create table consulta (
   criado_em       timestamptz not null default now(),
   atualizado_em   timestamptz not null default now(),
   versao          int not null default 1,
-  -- segunda a sábado, 08:00 às 21:00, de 30 em 30 minutos
+  -- segunda a sábado, 07:00 às 21:00, de 15 em 15 minutos
   check (extract(isodow from data) <> 7),
-  check (inicio >= 480 and fim <= 1260 and inicio < fim and inicio % 30 = 0 and fim % 30 = 0),
+  constraint consulta_horario check (inicio >= 420 and fim <= 1260 and inicio < fim and inicio % 15 = 0 and fim % 15 = 0),
   -- A REGRA PRINCIPAL: nada de duas consultas na mesma sala, nem o mesmo profissional em dois lugares.
   constraint sala_ocupada exclude using gist
     (sala_id with =, data with =, int4range(inicio, fim) with &&) where (status <> 'DESMARCADO'),
@@ -97,7 +97,7 @@ create table bloqueio (
   fim             int not null,
   motivo          text not null default 'Ausência',
   criado_por      text not null references usuario (id),
-  check (inicio >= 480 and fim <= 1260 and inicio < fim),
+  constraint bloqueio_horario check (inicio >= 420 and fim <= 1260 and inicio < fim),
   constraint bloqueio_repetido exclude using gist
     (profissional_id with =, data with =, int4range(inicio, fim) with &&)
 );

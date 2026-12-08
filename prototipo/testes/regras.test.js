@@ -26,9 +26,11 @@ test('horário de funcionamento', () => {
   assert.equal(R.validarHorario({ data: '2026-11-21', inicio: 1200, fim: 1260 }), null); // sábado até 21h
   assert.ok(R.validarHorario({ data: '2026-11-21', inicio: 1230, fim: 1290 })); // passa das 21h
   assert.match(R.validarHorario({ data: '2026-11-15', inicio: 480, fim: 510 }), /domingo/);
-  assert.match(R.validarHorario({ data: DIA, inicio: 450, fim: 510 }), /Fora/);
+  assert.equal(R.validarHorario({ data: DIA, inicio: 420, fim: 435 }), null); // 07:00, 15 min
+  assert.match(R.validarHorario({ data: DIA, inicio: 405, fim: 435 }), /Fora/);
   assert.match(R.validarHorario({ data: DIA, inicio: 1230, fim: 1290 }), /Fora/);
-  assert.match(R.validarHorario({ data: DIA, inicio: 495, fim: 540 }), /30 em 30/);
+  assert.equal(R.validarHorario({ data: DIA, inicio: 495, fim: 540 }), null); // 08:15 vale
+  assert.match(R.validarHorario({ data: DIA, inicio: 490, fim: 540 }), /15 em 15/);
 });
 
 test('feriados nacionais, incluindo os móveis', () => {
