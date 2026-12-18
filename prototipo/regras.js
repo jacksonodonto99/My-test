@@ -13,7 +13,7 @@
 
   const ABRE = 7 * 60;      // 07:00
   const FECHA = 21 * 60;    // 21:00
-  const PASSO = 15;         // grade de 15 min
+  const PASSO = 5;          // horários de 5 em 5 min
   const TOLERANCIA_ATRASO = 10; // min após o início para considerar atrasado
 
   const STATUS = ['AGENDADO', 'CHEGOU', 'EM_ATENDIMENTO', 'FINALIZADO', 'FALTOU', 'DESMARCADO'];
@@ -106,7 +106,7 @@
   function validarHorario({ data, inicio, fim }) {
     if (!data || inicio == null || fim == null) return 'Informe data, início e duração.';
     if (!diaAberto(data)) return 'A clínica não abre aos domingos.';
-    if (inicio % PASSO || fim % PASSO) return 'Use horários de 15 em 15 minutos.';
+    if (inicio % PASSO || fim % PASSO) return 'Use horários de 5 em 5 minutos.';
     if (fim <= inicio) return 'O término precisa ser depois do início.';
     if (inicio < ABRE || fim > FECHA) return 'Fora do horário de funcionamento (07:00 às 21:00).';
     return null;

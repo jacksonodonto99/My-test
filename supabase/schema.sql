@@ -69,9 +69,9 @@ create table consulta (
   criado_em       timestamptz not null default now(),
   atualizado_em   timestamptz not null default now(),
   versao          int not null default 1,
-  -- segunda a sábado, 07:00 às 21:00, de 15 em 15 minutos
+  -- segunda a sábado, 07:00 às 21:00, de 5 em 5 minutos
   check (extract(isodow from data) <> 7),
-  constraint consulta_horario check (inicio >= 420 and fim <= 1260 and inicio < fim and inicio % 15 = 0 and fim % 15 = 0),
+  constraint consulta_horario check (inicio >= 420 and fim <= 1260 and inicio < fim and inicio % 5 = 0 and fim % 5 = 0),
   -- A REGRA PRINCIPAL: nada de duas consultas na mesma sala, nem o mesmo profissional em dois lugares.
   constraint sala_ocupada exclude using gist
     (sala_id with =, data with =, int4range(inicio, fim) with &&) where (status <> 'DESMARCADO'),

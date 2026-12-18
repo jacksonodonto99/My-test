@@ -23,7 +23,7 @@
   --fonte: "Geist", "Segoe UI", Roboto, system-ui, sans-serif;
   --fonte-hora: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --linha: 1.8rem;   /* altura de 15 minutos */
+  --linha: .6rem;    /* altura de 5 minutos (15 min = 1.8rem) */
   --col-hora: 2.9rem;
   --raio: 16px;
   --toque: 48px;     /* alvo mínimo: 48dp Android / 44pt iOS */
@@ -172,13 +172,13 @@ button { cursor: pointer; }
 .grade::before { /* linha cheia na hora inteira */
   content: ""; position: absolute; inset: 0 0 0 var(--col-hora); pointer-events: none; z-index: 1;
   background-image: linear-gradient(to bottom, var(--linha-cor) 1px, transparent 1px);
-  background-size: 100% calc(var(--linha) * 4);
+  background-size: 100% calc(var(--linha) * 12);
 }
 .grade::after { /* tracejado claro na meia-hora */
   content: ""; position: absolute; inset: 0 0 0 var(--col-hora); pointer-events: none; z-index: 1;
   background: repeating-linear-gradient(to right, var(--linha-cor) 0 4px, transparent 4px 9px);
-  -webkit-mask: linear-gradient(to bottom, transparent calc(var(--linha) * 2), #000 calc(var(--linha) * 2), #000 calc(var(--linha) * 2 + 1px), transparent calc(var(--linha) * 2 + 1px)) 0 0 / 100% calc(var(--linha) * 4) repeat-y;
-  mask: linear-gradient(to bottom, transparent calc(var(--linha) * 2), #000 calc(var(--linha) * 2), #000 calc(var(--linha) * 2 + 1px), transparent calc(var(--linha) * 2 + 1px)) 0 0 / 100% calc(var(--linha) * 4) repeat-y;
+  -webkit-mask: linear-gradient(to bottom, transparent calc(var(--linha) * 6), #000 calc(var(--linha) * 6), #000 calc(var(--linha) * 6 + 1px), transparent calc(var(--linha) * 6 + 1px)) 0 0 / 100% calc(var(--linha) * 12) repeat-y;
+  mask: linear-gradient(to bottom, transparent calc(var(--linha) * 6), #000 calc(var(--linha) * 6), #000 calc(var(--linha) * 6 + 1px), transparent calc(var(--linha) * 6 + 1px)) 0 0 / 100% calc(var(--linha) * 12) repeat-y;
 }
 .pista {
   border-radius: 14px; pointer-events: none;
@@ -441,3 +441,6 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--acento);
 .cartao.mini .c-prof { display: none; }
 .cartao.meio { padding-block: 5px; gap: 0; justify-content: center; }
 .cartao.meio .c-hora, .cartao.meio .c-alerta { display: none; }
+/* consulta de 5 ou 10 minutos: faixa fina só com o nome */
+.cartao.fino { padding: 0 6px 0 9px; border-radius: 5px; margin: 1px 0; }
+.cartao.fino .c-pac { font-size: .62rem; line-height: 1; }

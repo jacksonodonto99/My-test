@@ -30,7 +30,8 @@ test('horário de funcionamento', () => {
   assert.match(R.validarHorario({ data: DIA, inicio: 405, fim: 435 }), /Fora/);
   assert.match(R.validarHorario({ data: DIA, inicio: 1230, fim: 1290 }), /Fora/);
   assert.equal(R.validarHorario({ data: DIA, inicio: 495, fim: 540 }), null); // 08:15 vale
-  assert.match(R.validarHorario({ data: DIA, inicio: 490, fim: 540 }), /15 em 15/);
+  assert.equal(R.validarHorario({ data: DIA, inicio: 490, fim: 500 }), null); // 08:10, 10 min
+  assert.match(R.validarHorario({ data: DIA, inicio: 492, fim: 540 }), /5 em 5/);
 });
 
 test('feriados nacionais, incluindo os móveis', () => {

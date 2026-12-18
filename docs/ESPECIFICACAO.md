@@ -5,7 +5,7 @@
 
 ## 1. O problema da agenda de papel
 
-- Cada folha é um dia, com horários de 15 em 15 minutos.
+- Cada folha é um dia, com horários de 5 em 5 minutos.
 - Cada horário tem **uma linha só**. Quando dois profissionais atendem no mesmo horário
   em salas diferentes, não cabe: escreve-se em outro horário e puxa-se uma **setinha**.
 - Resultado: um emaranhado de setas e anotações que confunde todo mundo.
@@ -32,7 +32,7 @@ lado a lado. Nada de setas.
  └───────┴──────────────┴──────────────┴──────────────┘
 ```
 
-- Linhas de **15 em 15 minutos**, das 07:00 às 21:00.
+- Linhas de **5 em 5 minutos**, das 07:00 às 21:00.
 - Uma consulta pode ocupar **mais de uma linha** (ex.: 16:30–17:30), sem precisar reescrever.
 - Cada cartão mostra o **primeiro nome do paciente**, o **profissional** (com a cor dele) e o
   **status**.
@@ -45,7 +45,7 @@ lado a lado. Nada de setas.
 | Dias | Segunda a sábado |
 | Horário | 07:00 às 21:00 (sábado incluso) |
 | Feriados | A folha mostra "Feriado", mas **não bloqueia**: marca quem quiser |
-| Grade | 15 em 15 minutos |
+| Grade | 5 em 5 minutos |
 | Duração | Escolhida ao marcar (30 min, 1h, 1h30…) |
 | Intervalo entre consultas | Não |
 | Encaixe/urgência | Não (o sistema nunca deixa sobrepor) |

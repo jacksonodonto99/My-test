@@ -367,11 +367,12 @@
       for (const con of consultas.filter((x) => x.salaId === s.id)) {
         const linha = (con.inicio - R.ABRE) / R.PASSO;
         const span = (con.fim - con.inicio) / R.PASSO;
+        const dur = con.fim - con.inicio;
         for (let i = linha; i < linha + span; i++) ocupado[i] = true;
         const p = prof(con.profissionalId);
         const st = R.statusExibido(con, agora);
         const apagado = est.soMinha && u.profissionalId && con.profissionalId !== u.profissionalId;
-        html += `<button class="cartao st-${st}${span === 1 ? ' curto mini' : span === 2 ? ' meio' : ''}${apagado ? ' apagado' : ''}"
+        html += `<button class="cartao st-${st}${dur < 15 ? ' curto mini fino' : dur < 30 ? ' curto mini' : dur < 45 ? ' meio' : ''}${apagado ? ' apagado' : ''}"
             style="grid-row:${linha + 1} / span ${span};grid-column:${c + 2};--cor:${p.cor}"
             data-acao="ver" data-id="${con.id}"
             aria-label="${esc(`${con.paciente}, ${p.nome}, ${R.hhmm(con.inicio)} às ${R.hhmm(con.fim)}, ${s.nome}, ${NOME_STATUS[st]}`)}">
@@ -381,11 +382,19 @@
           <span class="c-ponto"></span>
         </button>`;
       }
-      horas.forEach((m, i) => {
-        if (!ocupado[i]) {
-          html += `<button class="vazio" style="grid-row:${i + 1};grid-column:${c + 2}" data-acao="nova" data-sala="${s.id}" data-min="${m}" aria-label="Marcar na ${esc(s.nome)} às ${R.hhmm(m)}"><span>+ ${R.hhmm(m)}</span></button>`;
+      // Um botão por bloco de 15 min (alvo de toque grande); se parte do bloco está ocupada, o botão cobre só o pedaço livre.
+      const porBloco = 15 / R.PASSO;
+      for (let b = 0; b < horas.length; b += porBloco) {
+        let i = b;
+        while (i < b + porBloco) {
+          if (ocupado[i]) { i++; continue; }
+          let fimLivre = i;
+          while (fimLivre < b + porBloco && !ocupado[fimLivre]) fimLivre++;
+          const m = horas[i];
+          html += `<button class="vazio" style="grid-row:${i + 1} / span ${fimLivre - i};grid-column:${c + 2}" data-acao="nova" data-sala="${s.id}" data-min="${m}" aria-label="Marcar na ${esc(s.nome)} às ${R.hhmm(m)}"><span>+ ${R.hhmm(m)}</span></button>`;
+          i = fimLivre;
         }
-      });
+      }
     });
 
     if (ehHoje) {
@@ -553,7 +562,7 @@
     };
     const pg = atual ? agenda.pagamento(u, atual.id) : [];
     const duracoes = [];
-    for (let d = 15; d <= 360; d += 15) duracoes.push(d);
+    for (let d = 5; d <= 360; d += d < 60 ? 5 : 15) duracoes.push(d); // 5 em 5 até 1h, depois de 15 em 15
 
     abrirPainel(atual ? 'Mudar a consulta' : (eu ? `Quem vamos marcar, ${eu.nome}?` : 'Quem vamos marcar?'), `
       <form id="form-consulta" novalidate>
