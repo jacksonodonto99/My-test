@@ -89,6 +89,7 @@
       if (msg.startsWith('VERSAO: ')) return new ErroAgenda(`${msg.slice(8)} Abre de novo pra ver como ficou.`);
       if (msg.startsWith('BLOQUEIO: ')) return new ErroAgenda(`Ih, nesse horário não dá: ${msg.slice(10)}`);
       if (msg.startsWith('PACIENTE: ')) return new ErroAgenda(msg.slice(10));
+      if ((err && err.code === '23514') || /check constraint/i.test(msg)) return new ErroAgenda('O banco ainda não aceita esse horário. Falta rodar a atualização de horários no Supabase (SQL Editor).');
       if ((err && err.code === '42501') || /row-level security/i.test(msg)) return new ErroAgenda('Você não tem permissão pra isso.');
       if (/fetch|network|Failed/i.test(msg)) return new ErroAgenda('Sem conexão com o servidor. Tenta de novo em instantes.');
       return new ErroAgenda(msg || 'Não deu pra gravar. Tenta de novo.');
