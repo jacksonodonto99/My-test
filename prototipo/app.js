@@ -443,6 +443,7 @@
     est.painelAtual = atual || null;
     document.body.style.overflow = 'hidden';
     if (!jaAberto) {
+      reencaixar(); // garante que a folha abre colada no fim da tela
       caixa.scrollTop = 0;
       requestAnimationFrame(() => requestAnimationFrame(() => painel.classList.add('aberto')));
       // Android: o botão/gesto voltar fecha a folha em vez de sair do app
@@ -461,6 +462,28 @@
     const fim = () => { if (!painel.classList.contains('aberto')) { painel.hidden = true; painelCorpo.innerHTML = ''; } };
     if (movimentoReduzido()) fim(); else setTimeout(fim, 280);
     if (!veioDoVoltar && historicoEmpurrado) { historicoEmpurrado = false; try { history.back(); } catch (e) { /* ignore */ } }
+  }
+
+  // iPhone (app instalado): quando o teclado ou a roleta de horário fecha perto do fim da página,
+  // o iOS deixa a tela deslocada e tudo que é fixo (a folha, o botão +) "sobe". Reencaixa sozinho.
+  function digitando() {
+    const el = document.activeElement;
+    return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+  }
+  function reencaixar() {
+    if (digitando()) return;
+    const y = window.scrollY;
+    window.scrollTo(0, Math.max(0, y - 1));
+    window.scrollTo(0, y);
+  }
+  document.addEventListener('focusout', () => setTimeout(reencaixar, 150));
+  if (window.visualViewport) {
+    let altura = window.visualViewport.height;
+    window.visualViewport.addEventListener('resize', () => {
+      const nova = window.visualViewport.height;
+      if (nova > altura + 40) setTimeout(reencaixar, 60); // o teclado acabou de fechar
+      altura = nova;
+    });
   }
 
   window.addEventListener('popstate', () => {
